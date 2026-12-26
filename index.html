@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="AU Super & Div 293 Calc — offline FY 2025–26 Australian superannuation calculator for 12% SG, $30k concessional cap, carry-forward unused cap, and $250k Division 293 extra 15% tax.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AU Super &amp; Div 293 Calc">
+  <meta property="og:description" content="Calculate Australian 12% SG, $30k concessional cap headroom, carry-forward balance, and $250k Division 293 extra 15% tax offline.">
+  <title>AU Super &amp; Div 293 Calc</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">AU Super &amp; Div 293</strong>
+          <span class="region-badge" data-text="regionBadge">AU Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span id="heroLabel" class="label" data-text="heroLabel">Concessional cap remaining</span>
+        <span id="statusPill" class="status-pill" data-status="safe">Within cap · No Div 293</span>
+      </div>
+      <div class="hero-metric">
+        <output id="capRemainingVal" dir="ltr">$0</output>
+        <span id="subMetric" class="sub-metric"></span>
+      </div>
+      <div class="hero-foot">
+        <span class="muted" data-text="div293RowLabel">Division 293 extra tax (15%)</span>
+        <div class="foot-right">
+          <strong id="div293TaxVal" class="num" dir="ltr">$0</strong>
+          <small id="div293Detail" class="muted num"></small>
+        </div>
+      </div>
+      <div class="hero-foot">
+        <span class="muted" data-text="savedRowLabel">Est. net tax saved (vs $0 extra)</span>
+        <strong id="taxSavedVal" class="num accent-text" dir="ltr">$0</strong>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <div class="field-head">
+          <label for="salary" class="label" data-text="salaryLabel">Annual base salary (ex. super, AUD)</label>
+          <div class="preset-row" role="group" aria-label="Salary presets">
+            <button type="button" class="pill-xs" data-salary="120000">$120k</button>
+            <button type="button" class="pill-xs" data-salary="190000">$190k</button>
+            <button type="button" class="pill-xs" data-salary="230000">$230k</button>
+            <button type="button" class="pill-xs" data-salary="280000">$280k</button>
+          </div>
+        </div>
+        <div class="stepper">
+          <button id="salaryDown" type="button" aria-label="-5000">−5k</button>
+          <input id="salary" type="number" inputmode="numeric" min="0" max="2000000" step="1000" value="210000">
+          <button id="salaryUp" type="button" aria-label="+5000">+5k</button>
+        </div>
+        <input id="salaryRange" type="range" min="40000" max="400000" step="1000" value="210000" aria-label="Annual base salary slider">
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <div class="field-head">
+            <label for="extraContrib" class="label" data-text="extraLabel">Extra concessional</label>
+            <button id="fillCapBtn" type="button" class="pill-xs accent-pill" data-text="fillCap">Fill cap</button>
+          </div>
+          <div class="stepper">
+            <button id="extraDown" type="button" aria-label="-1000">−1k</button>
+            <input id="extraContrib" type="number" inputmode="numeric" min="0" max="200000" step="500" value="4800">
+            <button id="extraUp" type="button" aria-label="+1000">+1k</button>
+          </div>
+          <input id="extraRange" type="range" min="0" max="60000" step="500" value="4800" aria-label="Extra concessional slider">
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="carryForward" class="label" data-text="carryLabel">Carry-forward unused cap</label>
+            <button id="tsbBtn" type="button" class="pill-xs toggle-pill" aria-pressed="true" data-text="tsbEligible">TSB &lt; $500k</button>
+          </div>
+          <div class="stepper">
+            <button id="carryDown" type="button" aria-label="-2000">−2k</button>
+            <input id="carryForward" type="number" inputmode="numeric" min="0" max="180000" step="500" value="0">
+            <button id="carryUp" type="button" aria-label="+2000">+2k</button>
+          </div>
+          <small id="tsbHint" class="muted num"></small>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">FY 2025–26 Cap &amp; Div 293 Threshold Radar</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-sg"></i><span data-text="legendSg">12% SG</span></span>
+          <span class="leg-item"><i class="swatch swatch-extra"></i><span data-text="legendExtra">Extra</span></span>
+          <span class="leg-item"><i class="swatch swatch-excess"></i><span data-text="legendExcess">Excess / Div 293</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="radarSvg" viewBox="0 0 640 164" role="img" aria-label="Concessional cap and Division 293 threshold chart"></svg>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdSg">Employer SG (12%)</span>
+          <strong id="bdSg" class="num" dir="ltr">$0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdDiv293Inc">Div 293 income</span>
+          <strong id="bdDiv293Inc" class="num" dir="ltr">$0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdSuperTax">Total super tax</span>
+          <strong id="bdSuperTax" class="num" dir="ltr">$0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdPersonalTax">Income tax + Medicare</span>
+          <strong id="bdPersonalTax" class="num" dir="ltr">$0</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; ATO Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="dialog-top-actions">
+      <button id="share" type="button" class="btn-share">
+        <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        <span data-text="share">Share</span>
+      </button>
+    </div>
+
+    <section class="help-section">
+      <h3 data-text="mscbHeading">Employer SG Cap (MSCB)</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-mscb="1" data-text="mscbOn">Cap SG at $250k MSCB ($30,000 max SG)</button>
+        <button type="button" class="rule-btn" data-mscb="0" data-text="mscbOff">Uncapped 12% SG on full salary</button>
+      </div>
+      <p data-text="mscbNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="au-super-tax.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=au-super-tax&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>

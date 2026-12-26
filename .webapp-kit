@@ -1,0 +1,7 @@
+{
+  "name": "au-super-tax",
+  "year": 2026,
+  "baseline": {
+    "docs/WEBAPP-RULES.md": "062e0542445de7c2533ef1b544c3977c6cef68cd930a79915898fe72e0373bb0"
+  }
+}
