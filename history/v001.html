@@ -1,0 +1,1467 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="AU Super & Div 293 Calc — offline FY 2025–26 Australian superannuation calculator for 12% SG, $30k concessional cap, carry-forward unused cap, and $250k Division 293 extra 15% tax.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AU Super &amp; Div 293 Calc">
+  <meta property="og:description" content="Calculate Australian 12% SG, $30k concessional cap headroom, carry-forward balance, and $250k Division 293 extra 15% tax offline.">
+  <title>AU Super &amp; Div 293 Calc</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #252f28;
+  --muted: #5b665e;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --sage-mid: #6b917f;
+  --warn: #9a5b13;
+  --warn-soft: #fbf2e1;
+  --danger: #a63429;
+  --danger-soft: #faeae8;
+  --line: #e2e0d5;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-card { gap: 10px }
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill[data-status="div293"] { background: var(--warn-soft); color: var(--warn) }
+.status-pill[data-status="overcap"],
+.status-pill[data-status="both"] { background: var(--danger-soft); color: var(--danger) }
+
+.hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#capRemainingVal {
+  font-size: clamp(2.1rem, 7vw, 3rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sub-metric {
+  font-size: 0.92rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.92rem;
+  flex-wrap: wrap;
+}
+
+.foot-right {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.84rem }
+.accent-text { color: var(--accent) }
+.warn-text { color: var(--warn) }
+.danger-text { color: var(--danger) }
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.preset-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pill-xs {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.pill-xs[aria-pressed="true"],
+.accent-pill {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.toggle-pill[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 48px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--soft);
+}
+
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chart-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.swatch-sg { background: var(--accent) }
+.swatch-extra { background: var(--sage-mid) }
+.swatch-excess { background: var(--danger) }
+
+.svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#radarSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+}
+
+.bd-cell span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.bd-cell strong {
+  font-size: 0.92rem;
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  .num-grid { grid-template-columns: 1fr }
+  .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem }
+
+.dialog-top-actions {
+  display: flex;
+  margin: 12px 0 6px;
+}
+
+.btn-share {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rule-list {
+  display: grid;
+  gap: 6px;
+  margin-block: 8px;
+}
+
+.rule-btn {
+  text-align: start;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.rule-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">AU Super &amp; Div 293</strong>
+          <span class="region-badge" data-text="regionBadge">AU Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span id="heroLabel" class="label" data-text="heroLabel">Concessional cap remaining</span>
+        <span id="statusPill" class="status-pill" data-status="safe">Within cap · No Div 293</span>
+      </div>
+      <div class="hero-metric">
+        <output id="capRemainingVal" dir="ltr">$0</output>
+        <span id="subMetric" class="sub-metric"></span>
+      </div>
+      <div class="hero-foot">
+        <span class="muted" data-text="div293RowLabel">Division 293 extra tax (15%)</span>
+        <div class="foot-right">
+          <strong id="div293TaxVal" class="num" dir="ltr">$0</strong>
+          <small id="div293Detail" class="muted num"></small>
+        </div>
+      </div>
+      <div class="hero-foot">
+        <span class="muted" data-text="savedRowLabel">Est. net tax saved (vs $0 extra)</span>
+        <strong id="taxSavedVal" class="num accent-text" dir="ltr">$0</strong>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <div class="field-head">
+          <label for="salary" class="label" data-text="salaryLabel">Annual base salary (ex. super, AUD)</label>
+          <div class="preset-row" role="group" aria-label="Salary presets">
+            <button type="button" class="pill-xs" data-salary="120000">$120k</button>
+            <button type="button" class="pill-xs" data-salary="190000">$190k</button>
+            <button type="button" class="pill-xs" data-salary="230000">$230k</button>
+            <button type="button" class="pill-xs" data-salary="280000">$280k</button>
+          </div>
+        </div>
+        <div class="stepper">
+          <button id="salaryDown" type="button" aria-label="-5000">−5k</button>
+          <input id="salary" type="number" inputmode="numeric" min="0" max="2000000" step="1000" value="210000">
+          <button id="salaryUp" type="button" aria-label="+5000">+5k</button>
+        </div>
+        <input id="salaryRange" type="range" min="40000" max="400000" step="1000" value="210000" aria-label="Annual base salary slider">
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <div class="field-head">
+            <label for="extraContrib" class="label" data-text="extraLabel">Extra concessional</label>
+            <button id="fillCapBtn" type="button" class="pill-xs accent-pill" data-text="fillCap">Fill cap</button>
+          </div>
+          <div class="stepper">
+            <button id="extraDown" type="button" aria-label="-1000">−1k</button>
+            <input id="extraContrib" type="number" inputmode="numeric" min="0" max="200000" step="500" value="4800">
+            <button id="extraUp" type="button" aria-label="+1000">+1k</button>
+          </div>
+          <input id="extraRange" type="range" min="0" max="60000" step="500" value="4800" aria-label="Extra concessional slider">
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="carryForward" class="label" data-text="carryLabel">Carry-forward unused cap</label>
+            <button id="tsbBtn" type="button" class="pill-xs toggle-pill" aria-pressed="true" data-text="tsbEligible">TSB &lt; $500k</button>
+          </div>
+          <div class="stepper">
+            <button id="carryDown" type="button" aria-label="-2000">−2k</button>
+            <input id="carryForward" type="number" inputmode="numeric" min="0" max="180000" step="500" value="0">
+            <button id="carryUp" type="button" aria-label="+2000">+2k</button>
+          </div>
+          <small id="tsbHint" class="muted num"></small>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">FY 2025–26 Cap &amp; Div 293 Threshold Radar</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-sg"></i><span data-text="legendSg">12% SG</span></span>
+          <span class="leg-item"><i class="swatch swatch-extra"></i><span data-text="legendExtra">Extra</span></span>
+          <span class="leg-item"><i class="swatch swatch-excess"></i><span data-text="legendExcess">Excess / Div 293</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="radarSvg" viewBox="0 0 640 164" role="img" aria-label="Concessional cap and Division 293 threshold chart"></svg>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdSg">Employer SG (12%)</span>
+          <strong id="bdSg" class="num" dir="ltr">$0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdDiv293Inc">Div 293 income</span>
+          <strong id="bdDiv293Inc" class="num" dir="ltr">$0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdSuperTax">Total super tax</span>
+          <strong id="bdSuperTax" class="num" dir="ltr">$0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdPersonalTax">Income tax + Medicare</span>
+          <strong id="bdPersonalTax" class="num" dir="ltr">$0</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; ATO Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="dialog-top-actions">
+      <button id="share" type="button" class="btn-share">
+        <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        <span data-text="share">Share</span>
+      </button>
+    </div>
+
+    <section class="help-section">
+      <h3 data-text="mscbHeading">Employer SG Cap (MSCB)</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-mscb="1" data-text="mscbOn">Cap SG at $250k MSCB ($30,000 max SG)</button>
+        <button type="button" class="rule-btn" data-mscb="0" data-text="mscbOff">Uncapped 12% SG on full salary</button>
+      </div>
+      <p data-text="mscbNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=au-super-tax&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Australia-specific app: Beta UI supports English (en).
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "AU Super & Div 293",
+    "regionBadge": "AU Only",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & ATO Rules",
+    "close": "Close",
+    "share": "Share",
+    "shareCopied": "Link copied to share.",
+    "shareFailed": "Unable to share automatically. Copy the page address from your browser.",
+    "heroLabel": "Concessional cap remaining",
+    "heroOverLabel": "Excess over concessional cap",
+    "subMetric": "12% SG {sg} · Effective cap {cap}",
+    "div293RowLabel": "Division 293 extra tax (15%)",
+    "div293Under": "{amt} below $250k threshold",
+    "div293Over": "{amt} over $250k · on {taxable} super",
+    "savedRowLabel": "Est. net tax saved (vs $0 extra)",
+    "statusSafe": "Within cap · No Div 293",
+    "statusDiv293": "Div 293 applies (+15%)",
+    "statusOvercap": "Over concessional cap",
+    "statusBoth": "Over cap & Div 293",
+    "salaryLabel": "Annual base salary (ex. super, AUD)",
+    "extraLabel": "Extra concessional (salary sacrifice / personal)",
+    "fillCap": "Fill cap",
+    "carryLabel": "Carry-forward unused cap (prior 5 yrs)",
+    "tsbEligible": "TSB < $500k (30 Jun 2025)",
+    "tsbHintOn": "Carry-forward active: +{amt} added to $30,000 cap",
+    "tsbHintOff": "TSB ≥ $500k: carry-forward unused cap cannot be claimed",
+    "chartTitle": "FY 2025–26 Cap & Div 293 Threshold Radar",
+    "legendSg": "12% SG",
+    "legendExtra": "Extra",
+    "legendExcess": "Excess / Div 293",
+    "meterCap": "Concessional Cap",
+    "meterDiv293": "Div 293 Income",
+    "bdSg": "Employer SG (12%)",
+    "bdDiv293Inc": "Div 293 income",
+    "bdSuperTax": "Total super tax",
+    "bdPersonalTax": "Income tax + Medicare",
+    "copySummary": "Copy summary",
+    "reset": "Reset",
+    "copied": "Summary copied to clipboard.",
+    "copyFallback": "Copy failed. Please select and copy from screen.",
+    "resetDone": "Inputs reset.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only (AU FY 2025–26 ATO rules: 12% SG, $30k cap, $250k Div 293). Not official tax or financial advice.",
+    "mscbHeading": "Employer SG Cap (MSCB)",
+    "mscbOn": "Cap SG at $250k MSCB ($30,000 max SG)",
+    "mscbOff": "Uncapped 12% SG on full salary",
+    "mscbNote": "For FY 2025–26, ATO Maximum Super Contribution Base is $62,500/quarter ($250,000/yr), capping mandatory 12% SG at $30,000. Some employers voluntarily pay SG above MSCB. Stage 3 resident tax brackets and 2% Medicare levy are used for net savings.",
+    "regionHeading": "Applicable Region & Disclaimer",
+    "regionNotice": "Designed strictly for Australian Taxation Office (ATO) FY 2025–26 superannuation rules (Australia / AU): 12% Superannuation Guarantee, $30,000 concessional cap, 5-year carry-forward eligibility when Total Super Balance < $500,000 on 30 June 2025, and $250,000 Division 293 extra 15% tax threshold. Estimates run 100% locally on your device and are not official tax, legal, or financial advice.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "More apps by TaiOne ↗",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTemplate": "AU Super & Div 293 Calc (FY 2025-26)\nSalary: {salary} · 12% SG: {sg} · Extra: {extra}\nEffective Cap: {cap} · Remaining: {remaining}\nDiv 293 Income: {div293Inc} · Div 293 Tax (15%): {div293Tax}\nEst. net tax saved vs $0 extra: {saved}"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// FY 2025-26 Australian Taxation Office (ATO) Superannuation & Division 293 constants
+const SG_RATE = 0.12;
+const MSCB_QUARTERLY = 62500;
+const MSCB_ANNUAL = MSCB_QUARTERLY * 4; // $250,000
+const CONCESSIONAL_CAP = 30000;
+const TSB_CARRY_LIMIT = 500000;
+const DIV293_THRESHOLD = 250000;
+const DIV293_RATE = 0.15;
+const SUPER_TAX_RATE = 0.15;
+
+// FY 2025-26 Australian resident individual income tax brackets (Stage 3)
+function calcResidentIncomeTax(taxableIncome) {
+  const inc = Math.max(0, taxableIncome);
+  if (inc <= 18200) return 0;
+  if (inc <= 45000) return (inc - 18200) * 0.16;
+  if (inc <= 135000) return 4288 + (inc - 45000) * 0.30;
+  if (inc <= 190000) return 31288 + (inc - 135000) * 0.37;
+  return 51638 + (inc - 190000) * 0.45;
+}
+
+// Standard 2% Medicare levy with FY 2025-26 single low-income exemption & shade-in
+function calcMedicareLevy(taxableIncome) {
+  const inc = Math.max(0, taxableIncome);
+  if (inc <= 28011) return 0;
+  if (inc <= 35013) return (inc - 28011) * 0.10;
+  return inc * 0.02;
+}
+
+function clampInt(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(n)));
+}
+
+function normalizeConfig(raw = {}) {
+  const salary = clampInt(raw.salary, 0, 2000000, 210000);
+  const extraContrib = clampInt(raw.extraContrib, 0, Math.min(200000, salary), 4800);
+  const carryForward = clampInt(raw.carryForward, 0, 180000, 0);
+  const tsbEligible = raw.tsbEligible !== undefined ? Boolean(raw.tsbEligible) : true;
+  const capSgAtMscb = raw.capSgAtMscb !== undefined ? Boolean(raw.capSgAtMscb) : true;
+  return {
+    schemaVersion: 1,
+    salary,
+    extraContrib,
+    carryForward,
+    tsbEligible,
+    capSgAtMscb
+  };
+}
+
+function evaluateCore(salary, extraContrib, carryForward, tsbEligible, capSgAtMscb) {
+  const sgBase = capSgAtMscb ? Math.min(salary, MSCB_ANNUAL) : salary;
+  const sg = Math.round(sgBase * SG_RATE);
+  const totalConcessional = sg + extraContrib;
+
+  const usableCarryForward = tsbEligible ? carryForward : 0;
+  const effectiveCap = CONCESSIONAL_CAP + usableCarryForward;
+  const capRemaining = effectiveCap - totalConcessional;
+  const excessConcessional = Math.max(0, totalConcessional - effectiveCap);
+  const lowTaxContrib = totalConcessional - excessConcessional;
+
+  // Voluntary concessional contributions (salary sacrifice / personal deductible) reduce taxable income,
+  // while any excess concessional contributions are added back to assessable income with a 15% tax offset.
+  const taxableIncomeBeforeExcess = Math.max(0, salary - extraContrib);
+  const assessableIncome = taxableIncomeBeforeExcess + excessConcessional;
+  const incomeTax = Math.round(calcResidentIncomeTax(assessableIncome));
+  const medicareLevy = Math.round(calcMedicareLevy(assessableIncome));
+  const eccTaxOffset = Math.round(excessConcessional * SUPER_TAX_RATE);
+  const netPersonalTax = Math.max(0, incomeTax + medicareLevy - eccTaxOffset);
+
+  const superStandardTax = Math.round(totalConcessional * SUPER_TAX_RATE);
+
+  // Division 293 income (surcharge income excl. reportable super) + low-tax concessional contributions
+  const div293Income = assessableIncome + lowTaxContrib;
+  const div293ThresholdHeadroom = DIV293_THRESHOLD - div293Income;
+  const div293Excess = Math.max(0, div293Income - DIV293_THRESHOLD);
+  const div293TaxableSuper = Math.min(div293Excess, lowTaxContrib);
+  const div293Tax = Math.round(div293TaxableSuper * DIV293_RATE);
+
+  const totalSuperTax = superStandardTax + div293Tax;
+  const totalCombinedTax = netPersonalTax + totalSuperTax;
+
+  return {
+    salary,
+    extraContrib,
+    sgBase,
+    sgCappedByMscb: capSgAtMscb && salary > MSCB_ANNUAL,
+    sg,
+    totalConcessional,
+    usableCarryForward,
+    effectiveCap,
+    capRemaining,
+    excessConcessional,
+    lowTaxContrib,
+    taxableIncomeBeforeExcess,
+    assessableIncome,
+    incomeTax,
+    medicareLevy,
+    eccTaxOffset,
+    netPersonalTax,
+    superStandardTax,
+    div293Income,
+    div293ThresholdHeadroom,
+    div293Excess,
+    div293TaxableSuper,
+    div293Tax,
+    totalSuperTax,
+    totalCombinedTax
+  };
+}
+
+function evaluateSuperTax(rawConfig = {}) {
+  const config = normalizeConfig(rawConfig);
+  const current = evaluateCore(
+    config.salary,
+    config.extraContrib,
+    config.carryForward,
+    config.tsbEligible,
+    config.capSgAtMscb
+  );
+  const baseline = evaluateCore(
+    config.salary,
+    0,
+    config.carryForward,
+    config.tsbEligible,
+    config.capSgAtMscb
+  );
+  const taxSavedVsZero = baseline.totalCombinedTax - current.totalCombinedTax;
+
+  let status = 'safe';
+  if (current.excessConcessional > 0 && current.div293Tax > 0) status = 'both';
+  else if (current.excessConcessional > 0) status = 'overcap';
+  else if (current.div293Tax > 0) status = 'div293';
+
+  return {
+    config,
+    ...current,
+    taxSavedVsZero,
+    maxExtraForCap: Math.max(0, current.effectiveCap - current.sg),
+    status
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    SG_RATE,
+    MSCB_ANNUAL,
+    CONCESSIONAL_CAP,
+    TSB_CARRY_LIMIT,
+    DIV293_THRESHOLD,
+    DIV293_RATE,
+    SUPER_TAX_RATE,
+    calcResidentIncomeTax,
+    calcMedicareLevy,
+    normalizeConfig,
+    evaluateSuperTax
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'au-super-tax.language';
+const stateKey = 'au-super-tax.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  salary: 210000,
+  extraContrib: 4800,
+  carryForward: 0,
+  tsbEligible: true,
+  capSgAtMscb: true
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('archive:au-super-tax:v001:' + stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:au-super-tax:v001:' + stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:au-super-tax:v001:' + storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatAud(amount) {
+  const rounded = Math.round(amount);
+  const abs = Math.abs(rounded).toLocaleString('en-US');
+  return (rounded < 0 ? '−$' : '$') + abs;
+}
+
+function formatCompactAud(amount) {
+  const k = amount / 1000;
+  return Number.isInteger(k) ? '$' + k + 'k' : '$' + k.toFixed(1) + 'k';
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle + ' Calc';
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'au-super-tax', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:au-super-tax:v001:' + storageKey, choice);
+    else localStorage.removeItem('archive:au-super-tax:v001:' + storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderRadar(result) {
+  const svg = el('radarSvg');
+  if (!svg) return;
+  const t = messages[currentLang()];
+  const W = 640;
+  const padL = 18;
+  const padR = 18;
+  const barW = W - padL - padR;
+  const nodes = [];
+
+  // Row 1: Concessional Cap Meter
+  const capMax = Math.max(result.effectiveCap, result.totalConcessional, 45000) * 1.08;
+  const capX = v => padL + Math.max(0, Math.min(1, v / capMax)) * barW;
+  const y1 = 38;
+  const h1 = 22;
+
+  nodes.push(svgEl('text', { x: padL, y: 24, fill: '#252f28', 'font-size': 12, 'font-weight': 700 }, t.meterCap));
+  nodes.push(svgEl('text', { x: W - padR, y: 24, 'text-anchor': 'end', fill: '#5b665e', 'font-size': 11.5 },
+    `${formatAud(result.totalConcessional)} / ${formatAud(result.effectiveCap)}`));
+
+  nodes.push(svgEl('rect', { x: padL, y: y1, width: barW, height: h1, rx: 6, fill: '#ebe8dd' }));
+
+  const sgWithin = Math.min(result.sg, result.effectiveCap);
+  const extraWithin = Math.max(0, Math.min(result.totalConcessional, result.effectiveCap) - sgWithin);
+  const wSg = Math.max(0, capX(sgWithin) - padL);
+  const wExtra = Math.max(0, capX(sgWithin + extraWithin) - capX(sgWithin));
+  const wExcess = Math.max(0, capX(result.totalConcessional) - capX(result.effectiveCap));
+
+  if (wSg > 0) nodes.push(svgEl('rect', { x: padL, y: y1, width: wSg, height: h1, rx: 4, fill: '#2f5746' }));
+  if (wExtra > 0) nodes.push(svgEl('rect', { x: padL + wSg, y: y1, width: wExtra, height: h1, rx: 2, fill: '#6b917f' }));
+  if (wExcess > 0) nodes.push(svgEl('rect', { x: capX(result.effectiveCap), y: y1, width: wExcess, height: h1, rx: 4, fill: '#a63429' }));
+
+  const baseCapX = capX(CONCESSIONAL_CAP);
+  nodes.push(svgEl('line', { x1: baseCapX, y1: y1 - 4, x2: baseCapX, y2: y1 + h1 + 4, stroke: '#252f28', 'stroke-width': 1.5, 'stroke-dasharray': '3 3' }));
+  nodes.push(svgEl('text', { x: baseCapX, y: y1 + h1 + 16, 'text-anchor': 'middle', fill: '#5b665e', 'font-size': 10.5 }, '$30k'));
+
+  if (result.effectiveCap > CONCESSIONAL_CAP) {
+    const effX = capX(result.effectiveCap);
+    nodes.push(svgEl('line', { x1: effX, y1: y1 - 4, x2: effX, y2: y1 + h1 + 4, stroke: '#2f5746', 'stroke-width': 2 }));
+    nodes.push(svgEl('text', { x: effX, y: y1 + h1 + 16, 'text-anchor': 'middle', fill: '#2f5746', 'font-size': 10.5, 'font-weight': 700 },
+      formatCompactAud(result.effectiveCap)));
+  }
+
+  // Row 2: Division 293 Income vs $250k Threshold
+  const dMax = Math.max(result.div293Income, DIV293_THRESHOLD, 320000) * 1.06;
+  const dX = v => padL + Math.max(0, Math.min(1, v / dMax)) * barW;
+  const y2 = 112;
+  const h2 = 22;
+
+  nodes.push(svgEl('text', { x: padL, y: 98, fill: '#252f28', 'font-size': 12, 'font-weight': 700 }, t.meterDiv293));
+  nodes.push(svgEl('text', { x: W - padR, y: 98, 'text-anchor': 'end', fill: result.div293Tax > 0 ? '#a63429' : '#5b665e', 'font-size': 11.5, 'font-weight': result.div293Tax > 0 ? 700 : 400 },
+    `${formatAud(result.div293Income)} / $250,000`));
+
+  nodes.push(svgEl('rect', { x: padL, y: y2, width: barW, height: h2, rx: 6, fill: '#ebe8dd' }));
+
+  const div293BaseWidth = Math.max(0, dX(Math.min(result.div293Income, DIV293_THRESHOLD)) - padL);
+  const div293OverWidth = Math.max(0, dX(result.div293Income) - dX(DIV293_THRESHOLD));
+  if (div293BaseWidth > 0) {
+    nodes.push(svgEl('rect', { x: padL, y: y2, width: div293BaseWidth, height: h2, rx: 4, fill: '#2f5746' }));
+  }
+  if (div293OverWidth > 0) {
+    nodes.push(svgEl('rect', { x: dX(DIV293_THRESHOLD), y: y2, width: div293OverWidth, height: h2, rx: 4, fill: '#a63429' }));
+  }
+
+  const thrX = dX(DIV293_THRESHOLD);
+  nodes.push(svgEl('line', { x1: thrX, y1: y2 - 4, x2: thrX, y2: y2 + h2 + 4, stroke: '#252f28', 'stroke-width': 1.8, 'stroke-dasharray': '3 3' }));
+  nodes.push(svgEl('text', { x: thrX, y: y2 + h2 + 16, 'text-anchor': 'middle', fill: '#252f28', 'font-size': 10.5, 'font-weight': 700 }, '$250k Div 293'));
+
+  svg.replaceChildren(...nodes);
+}
+
+function render() {
+  const t = messages[currentLang()];
+  const result = evaluateSuperTax(state);
+  state = result.config;
+
+  const pill = el('statusPill');
+  const statusMap = {
+    safe: t.statusSafe,
+    div293: t.statusDiv293,
+    overcap: t.statusOvercap,
+    both: t.statusBoth
+  };
+  pill.dataset.status = result.status;
+  pill.textContent = statusMap[result.status];
+
+  if (result.capRemaining >= 0) {
+    el('heroLabel').textContent = t.heroLabel;
+    el('capRemainingVal').textContent = formatAud(result.capRemaining);
+  } else {
+    el('heroLabel').textContent = t.heroOverLabel;
+    el('capRemainingVal').textContent = formatAud(result.excessConcessional);
+  }
+
+  el('subMetric').textContent = t.subMetric
+    .replace('{sg}', formatAud(result.sg))
+    .replace('{cap}', formatAud(result.effectiveCap));
+
+  const dTaxNode = el('div293TaxVal');
+  dTaxNode.textContent = formatAud(result.div293Tax);
+  dTaxNode.className = 'num ' + (result.div293Tax > 0 ? 'danger-text' : 'accent-text');
+
+  el('div293Detail').textContent = result.div293Excess > 0
+    ? t.div293Over.replace('{amt}', formatAud(result.div293Excess)).replace('{taxable}', formatAud(result.div293TaxableSuper))
+    : t.div293Under.replace('{amt}', formatAud(result.div293ThresholdHeadroom));
+
+  const savedNode = el('taxSavedVal');
+  savedNode.textContent = (result.taxSavedVsZero > 0 ? '+' : '') + formatAud(result.taxSavedVsZero);
+  savedNode.className = 'num ' + (result.taxSavedVsZero >= 0 ? 'accent-text' : 'danger-text');
+
+  for (const btn of document.querySelectorAll('[data-salary]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.salary) === state.salary));
+  }
+  el('tsbBtn').setAttribute('aria-pressed', String(state.tsbEligible));
+  el('tsbHint').textContent = state.tsbEligible
+    ? t.tsbHintOn.replace('{amt}', formatAud(state.carryForward))
+    : t.tsbHintOff;
+
+  for (const btn of document.querySelectorAll('[data-mscb]')) {
+    btn.setAttribute('aria-pressed', String((btn.dataset.mscb === '1') === state.capSgAtMscb));
+  }
+
+  const salaryInput = el('salary');
+  if (document.activeElement !== salaryInput) salaryInput.value = String(state.salary);
+  el('salaryRange').value = String(Math.max(40000, Math.min(400000, state.salary)));
+
+  const extraInput = el('extraContrib');
+  if (document.activeElement !== extraInput) extraInput.value = String(state.extraContrib);
+  el('extraRange').value = String(Math.min(60000, state.extraContrib));
+
+  const carryInput = el('carryForward');
+  if (document.activeElement !== carryInput) carryInput.value = String(state.carryForward);
+  carryInput.disabled = !state.tsbEligible;
+
+  el('bdSg').textContent = formatAud(result.sg);
+  el('bdDiv293Inc').textContent = formatAud(result.div293Income);
+  el('bdSuperTax').textContent = formatAud(result.totalSuperTax);
+  el('bdPersonalTax').textContent = formatAud(result.netPersonalTax);
+
+  renderRadar(result);
+}
+
+function updateState(patch) {
+  state = normalizeConfig({ ...state, ...patch });
+  saveState();
+  render();
+}
+
+for (const btn of document.querySelectorAll('[data-salary]')) {
+  btn.onclick = () => updateState({ salary: Number(btn.dataset.salary) });
+}
+
+el('salaryDown').onclick = () => updateState({ salary: state.salary - 5000 });
+el('salaryUp').onclick = () => updateState({ salary: state.salary + 5000 });
+el('salary').oninput = () => {
+  const v = Number(el('salary').value);
+  if (Number.isFinite(v) && v >= 0) updateState({ salary: v });
+};
+el('salary').onblur = () => { el('salary').value = String(state.salary); };
+el('salaryRange').oninput = () => updateState({ salary: Number(el('salaryRange').value) });
+
+el('extraDown').onclick = () => updateState({ extraContrib: Math.max(0, state.extraContrib - 1000) });
+el('extraUp').onclick = () => updateState({ extraContrib: state.extraContrib + 1000 });
+el('extraContrib').oninput = () => {
+  const v = Number(el('extraContrib').value);
+  if (Number.isFinite(v) && v >= 0) updateState({ extraContrib: v });
+};
+el('extraContrib').onblur = () => { el('extraContrib').value = String(state.extraContrib); };
+el('extraRange').oninput = () => updateState({ extraContrib: Number(el('extraRange').value) });
+
+el('fillCapBtn').onclick = () => {
+  const res = evaluateSuperTax(state);
+  updateState({ extraContrib: res.maxExtraForCap });
+};
+
+el('tsbBtn').onclick = () => updateState({ tsbEligible: !state.tsbEligible });
+el('carryDown').onclick = () => updateState({ carryForward: Math.max(0, state.carryForward - 2000) });
+el('carryUp').onclick = () => updateState({ carryForward: state.carryForward + 2000 });
+el('carryForward').oninput = () => {
+  const v = Number(el('carryForward').value);
+  if (Number.isFinite(v) && v >= 0) updateState({ carryForward: v });
+};
+el('carryForward').onblur = () => { el('carryForward').value = String(state.carryForward); };
+
+for (const btn of document.querySelectorAll('[data-mscb]')) {
+  btn.onclick = () => updateState({ capSgAtMscb: btn.dataset.mscb === '1' });
+}
+
+el('share').onclick = async () => {
+  const t = messages[currentLang()];
+  const shareUrl = location.protocol === 'file:' ? 'https://peterkuo.github.io/au-super-tax/' : location.href.split('#')[0];
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: t.appTitle, url: shareUrl });
+      return;
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast(t.shareCopied);
+      return;
+    }
+    showToast(t.shareFailed);
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+    showToast(t.shareFailed);
+  }
+};
+
+el('copySummary').onclick = async () => {
+  const t = messages[currentLang()];
+  const res = evaluateSuperTax(state);
+  const text = t.summaryTemplate
+    .replace('{salary}', formatAud(res.salary))
+    .replace('{sg}', formatAud(res.sg))
+    .replace('{extra}', formatAud(res.extraContrib))
+    .replace('{cap}', formatAud(res.effectiveCap))
+    .replace('{remaining}', formatAud(res.capRemaining))
+    .replace('{div293Inc}', formatAud(res.div293Income))
+    .replace('{div293Tax}', formatAud(res.div293Tax))
+    .replace('{saved}', (res.taxSavedVsZero > 0 ? '+' : '') + formatAud(res.taxSavedVsZero));
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      showToast(t.copied);
+    } else {
+      showToast(t.copyFallback);
+    }
+  } catch {
+    showToast(t.copyFallback);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+// Global keyboard shortcut '?' to open Help when not typing in an input
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+// Global error boundary fallback
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'au-super-tax-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey === event.metaKey || event.key.toLowerCase() !== 's') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
