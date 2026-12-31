@@ -1,0 +1,1174 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "au-super-tax",
+  "r230Probes": {
+    "amount": {
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": false,
+      "allowSpaceGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "grouped": [
+        "240,000.00",
+        null
+      ],
+      "min": "0",
+      "max": "1000000000",
+      "extra": [
+        [
+          "32500",
+          3250000
+        ],
+        [
+          "32500.00",
+          3250000
+        ],
+        [
+          "250000.00",
+          25000000
+        ],
+        [
+          "250000.01",
+          25000001
+        ],
+        [
+          "-1.00",
+          null
+        ],
+        [
+          "32500.123",
+          null
+        ]
+      ],
+      "basis": "AU-SUPER-AUD: Strict non-negative AUD money parser (0.00..10000000.00, 2 decimal places / cents, ungrouped, unsigned)"
+    },
+    "fields": {
+      "div293IncomeField": {
+        "field": "div293IncomeAud",
+        "outputId": "div293TaxAud",
+        "evaluationDate": "2026-07-15",
+        "valid": [
+          "280000.00",
+          450000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1.00",
+            null
+          ],
+          [
+            "10000000.01",
+            null
+          ],
+          [
+            "240,000.00",
+            null
+          ],
+          [
+            "240000.123",
+            null
+          ]
+        ],
+        "basis": "Division 293 income excluding super in AUD (0.00..10000000.00, ungrouped, <=2dp)"
+      },
+      "concessionalSuperField": {
+        "field": "concessionalSuperAud",
+        "outputId": "baseSuperTaxAud",
+        "evaluationDate": "2026-07-15",
+        "valid": [
+          "32500.00",
+          487500
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1.00",
+            null
+          ],
+          [
+            "1000000.01",
+            null
+          ],
+          [
+            "32,500.00",
+            null
+          ],
+          [
+            "32500.123",
+            null
+          ]
+        ],
+        "basis": "Total before-tax concessional super contributions in AUD (0.00..1000000.00, ungrouped, <=2dp)"
+      },
+      "tsbUnder500kField": {
+        "field": "tsbUnder500k",
+        "outputId": "usableCarryForwardAud",
+        "evaluationDate": "2026-07-15",
+        "valid": [
+          "no",
+          0
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "true",
+            null
+          ],
+          [
+            "eligible",
+            null
+          ]
+        ],
+        "basis": "TSB < A$500,000 eligibility enum (yes / no)"
+      },
+      "carryForwardField": {
+        "field": "carryForwardAud",
+        "outputId": "effectiveCapAud",
+        "evaluationDate": "2026-07-15",
+        "valid": [
+          "10000.00",
+          4250000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-10.00",
+            null
+          ],
+          [
+            "200000.01",
+            null
+          ],
+          [
+            "10,000.00",
+            null
+          ],
+          [
+            "10000.123",
+            null
+          ]
+        ],
+        "basis": "Carry-forward unused concessional cap in AUD (0.00..200000.00, ungrouped, <=2dp)"
+      }
+    },
+    "boundaries": {
+      "concessionalCapCliff": {
+        "field": "concessionalSuperAud",
+        "outputId": "hasExcessCap",
+        "evaluationDate": "2026-07-15",
+        "before": [
+          "32499.99",
+          false
+        ],
+        "at": [
+          "32500.00",
+          false
+        ],
+        "after": [
+          "32500.01",
+          true
+        ],
+        "basis": "FY 2026-27 Concessional Cap A$32,500.00: <= A$32,500.00 has no excess; > A$32,500.00 triggers excess concessional contributions"
+      },
+      "div293ThresholdCliff": {
+        "field": "div293IncomeAud",
+        "outputId": "hasDiv293",
+        "evaluationDate": "2026-07-15",
+        "before": [
+          "219999.99",
+          false
+        ],
+        "at": [
+          "220000.00",
+          false
+        ],
+        "after": [
+          "220001.00",
+          true
+        ],
+        "basis": "Division 293 A$250,000 threshold (with default A$30,000 super): income A$220,000 -> combined A$250,000 (no Div 293); A$220,001 -> combined A$250,001 (Div 293 applies)"
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "O01",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "100000.00",
+        "concessionalSuperAud": "15000.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "withinCapAud": 1500000,
+        "excessCapAud": 0,
+        "capRemainingAud": 1750000,
+        "baseSuperTaxAud": 225000,
+        "div293TaxAud": 0,
+        "totalSuperTaxAud": 225000,
+        "netSuperCreditedAud": 1275000,
+        "effectiveSuperTaxRateBps": 1500,
+        "hasExcessCap": false,
+        "hasDiv293": false
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 1: Income A$100k, Super A$15k (below Div 293, within cap) — 15,000*15%=2,250; combined 115,000<=250,000 -> Div293=0"
+      ]
+    },
+    {
+      "id": "O02",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "240000.00",
+        "concessionalSuperAud": "30000.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "withinCapAud": 3000000,
+        "excessCapAud": 0,
+        "capRemainingAud": 250000,
+        "baseSuperTaxAud": 450000,
+        "div293CombinedIncomeAud": 27000000,
+        "div293ExcessOver250kAud": 2000000,
+        "div293TaxableAud": 2000000,
+        "div293TaxAud": 300000,
+        "totalSuperTaxAud": 750000,
+        "netSuperCreditedAud": 2250000,
+        "effectiveSuperTaxRateBps": 2500,
+        "hasDiv293": true
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 2: Income A$240k, Super A$30k (partial Div 293 on A$20k) — Base 30k*15%=4,500; combined 270k -> 20k over 250k -> Div293 20k*15%=3,000; total=7,500"
+      ]
+    },
+    {
+      "id": "O03",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "280000.00",
+        "concessionalSuperAud": "30000.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "withinCapAud": 3000000,
+        "excessCapAud": 0,
+        "baseSuperTaxAud": 450000,
+        "div293CombinedIncomeAud": 31000000,
+        "div293ExcessOver250kAud": 6000000,
+        "div293TaxableAud": 3000000,
+        "div293TaxAud": 450000,
+        "totalSuperTaxAud": 900000,
+        "netSuperCreditedAud": 2100000,
+        "effectiveSuperTaxRateBps": 3000,
+        "hasDiv293": true
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 3: Income A$280k, Super A$30k (full A$30k caught by Div 293) — Income alone >250k so full 30k super taxed at 15%+15%=30% (4,500+4,500=9,000)"
+      ]
+    },
+    {
+      "id": "O04",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "150000.00",
+        "concessionalSuperAud": "32500.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "effectiveCapAud": 3250000,
+        "withinCapAud": 3250000,
+        "excessCapAud": 0,
+        "capRemainingAud": 0,
+        "baseSuperTaxAud": 487500,
+        "div293TaxAud": 0,
+        "totalSuperTaxAud": 487500,
+        "netSuperCreditedAud": 2762500,
+        "hasExcessCap": false,
+        "hasDiv293": false
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 4 (T1-URGENT): FY 2026-27 full cap A$32,500, Income A$150k — FY26-27 cap is 32,500 (not FY25-26 30,000): excess=0, base=32,500*15%=4,875"
+      ]
+    },
+    {
+      "id": "O05",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "150000.00",
+        "concessionalSuperAud": "35000.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "effectiveCapAud": 3250000,
+        "withinCapAud": 3250000,
+        "excessCapAud": 250000,
+        "capRemainingAud": 0,
+        "baseSuperTaxAud": 487500,
+        "div293TaxAud": 0,
+        "totalSuperTaxAud": 487500,
+        "hasExcessCap": true
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 5 (T1-URGENT): Super A$35,000 exceeds FY 2026-27 cap by A$2,500 — 35,000-32,500=2,500 excess (not 5,000); base 15% on withinCap 32,500=4,875"
+      ]
+    },
+    {
+      "id": "O06",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "120000.00",
+        "concessionalSuperAud": "31000.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "withinCapAud": 3100000,
+        "excessCapAud": 0,
+        "capRemainingAud": 150000,
+        "baseSuperTaxAud": 465000,
+        "div293TaxAud": 0,
+        "hasExcessCap": false
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "T1-URGENT FY25-26 gap check: Super A$31,000 is within FY26-27 A$32,500 cap — Was $1,000 excess under FY25-26 $30k cap; $1,500 remaining under FY26-27 $32.5k cap"
+      ]
+    },
+    {
+      "id": "O07",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "100000.00",
+        "concessionalSuperAud": "32499.99",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "withinCapAud": 3249999,
+        "excessCapAud": 0,
+        "capRemainingAud": 1,
+        "baseSuperTaxAud": 487500,
+        "hasExcessCap": false
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Boundary: Super A$32,499.99 (1 cent below FY26-27 cap) — 3249999*15/100=487499.85->487500 HALF_UP; remaining=0.01"
+      ]
+    },
+    {
+      "id": "O08",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "100000.00",
+        "concessionalSuperAud": "32500.01",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "withinCapAud": 3250000,
+        "excessCapAud": 1,
+        "capRemainingAud": 0,
+        "baseSuperTaxAud": 487500,
+        "hasExcessCap": true
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Boundary: Super A$32,500.01 (1 cent above FY26-27 cap) — 0.01 excess; withinCap capped at 32,500.00 -> base=4,875.00"
+      ]
+    },
+    {
+      "id": "O09",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "220000.00",
+        "concessionalSuperAud": "30000.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "div293CombinedIncomeAud": 25000000,
+        "div293ExcessOver250kAud": 0,
+        "div293HeadroomAud": 0,
+        "div293TaxableAud": 0,
+        "div293TaxAud": 0,
+        "baseSuperTaxAud": 450000,
+        "totalSuperTaxAud": 450000,
+        "hasDiv293": false
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Boundary: Combined income exactly A$250,000.00 (Div 293 = A$0) — 220k+30k=250k exact -> 0 excess over 250k -> Div293=0"
+      ]
+    },
+    {
+      "id": "O10",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "220000.01",
+        "concessionalSuperAud": "30000.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "div293CombinedIncomeAud": 25000001,
+        "div293ExcessOver250kAud": 1,
+        "div293TaxableAud": 1,
+        "div293TaxAud": 0,
+        "hasDiv293": false
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Boundary: Combined income A$250,000.01 (1 cent over Div 293 -> rounds to 0 cents) — 1 cent * 15% = 0.15 cents -> rounds HALF_UP to 0 cents"
+      ]
+    },
+    {
+      "id": "O11",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "220000.04",
+        "concessionalSuperAud": "30000.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "div293CombinedIncomeAud": 25000004,
+        "div293ExcessOver250kAud": 4,
+        "div293TaxableAud": 4,
+        "div293TaxAud": 1,
+        "totalSuperTaxAud": 450001,
+        "hasDiv293": true
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Boundary: Combined income A$250,000.04 (4 cents over Div 293 -> 0.6 cents -> 1 cent HALF_UP) — 4 cents * 15 / 100 = 0.6 -> 1 cent HALF_UP"
+      ]
+    },
+    {
+      "id": "O12",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "220001.00",
+        "concessionalSuperAud": "30000.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "div293CombinedIncomeAud": 25000100,
+        "div293ExcessOver250kAud": 100,
+        "div293TaxableAud": 100,
+        "div293TaxAud": 15,
+        "totalSuperTaxAud": 450015,
+        "hasDiv293": true
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Boundary: Combined income A$250,001.00 (A$1 over Div 293 -> A$0.15) — 100 cents * 15% = 15 cents ($0.15)"
+      ]
+    },
+    {
+      "id": "O13",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "250000.00",
+        "concessionalSuperAud": "32500.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "withinCapAud": 3250000,
+        "div293CombinedIncomeAud": 28250000,
+        "div293TaxableAud": 3250000,
+        "baseSuperTaxAud": 487500,
+        "div293TaxAud": 487500,
+        "totalSuperTaxAud": 975000,
+        "netSuperCreditedAud": 2275000,
+        "effectiveSuperTaxRateBps": 3000
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Boundary: Income exactly A$250,000.00, Super A$32,500.00 (full A$32.5k caught by Div 293) — 250k+32.5k=282.5k -> full 32.5k taxed at 30% = 9,750"
+      ]
+    },
+    {
+      "id": "O14",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "217500.00",
+        "concessionalSuperAud": "32500.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "div293CombinedIncomeAud": 25000000,
+        "div293HeadroomAud": 0,
+        "div293TaxAud": 0,
+        "baseSuperTaxAud": 487500,
+        "totalSuperTaxAud": 487500,
+        "effectiveSuperTaxRateBps": 1500
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Boundary: Income A$217,500.00 + Full Cap A$32,500.00 = A$250,000.00 (Div 293 = A$0) — 217,500+32,500=250,000 exact -> Div293=0"
+      ]
+    },
+    {
+      "id": "O15",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "260000.00",
+        "concessionalSuperAud": "40000.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "withinCapAud": 3250000,
+        "excessCapAud": 750000,
+        "div293CombinedIncomeAud": 29250000,
+        "div293TaxableAud": 3250000,
+        "baseSuperTaxAud": 487500,
+        "div293TaxAud": 487500,
+        "totalSuperTaxAud": 975000,
+        "hasExcessCap": true,
+        "hasDiv293": true
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "High income A$260k + Super A$40k (exceeds cap): Div 293 applies ONLY to withinCap A$32,500 — Excess 7,500 excluded from Div293 low-tax contributions; Div293=32,500*15%=4,875"
+      ]
+    },
+    {
+      "id": "O16",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "230000.00",
+        "concessionalSuperAud": "40000.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "withinCapAud": 3250000,
+        "excessCapAud": 750000,
+        "div293CombinedIncomeAud": 26250000,
+        "div293TaxableAud": 1250000,
+        "baseSuperTaxAud": 487500,
+        "div293TaxAud": 187500,
+        "totalSuperTaxAud": 675000
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Income A$230k + Super A$40k (no carry-forward): withinCap=A$32.5k, combined=A$262.5k, Div 293 on A$12.5k — 230k+32.5k=262.5k -> 12.5k over 250k -> Div293=1,875; base=4,875; total=6,750"
+      ]
+    },
+    {
+      "id": "O17",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "180000.00",
+        "concessionalSuperAud": "42500.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "10000.00"
+      },
+      "expected": {
+        "usableCarryForwardAud": 1000000,
+        "effectiveCapAud": 4250000,
+        "withinCapAud": 4250000,
+        "excessCapAud": 0,
+        "capRemainingAud": 0,
+        "baseSuperTaxAud": 637500,
+        "div293CombinedIncomeAud": 22250000,
+        "div293HeadroomAud": 2750000,
+        "div293TaxAud": 0,
+        "totalSuperTaxAud": 637500
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Carry-forward eligible (TSB < $500k): +A$10,000 -> effectiveCap A$42,500, Super A$42,500 — 32.5k+10k=42.5k cap; 42.5k*15%=6,375; 180k+42.5k=222.5k<250k"
+      ]
+    },
+    {
+      "id": "O18",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "180000.00",
+        "concessionalSuperAud": "42500.00",
+        "tsbUnder500k": "no",
+        "carryForwardAud": "10000.00"
+      },
+      "expected": {
+        "usableCarryForwardAud": 0,
+        "effectiveCapAud": 3250000,
+        "withinCapAud": 3250000,
+        "excessCapAud": 1000000,
+        "baseSuperTaxAud": 487500,
+        "div293TaxAud": 0,
+        "hasExcessCap": true
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Carry-forward INELIGIBLE (TSB >= $500k): A$10,000 ignored -> effectiveCap stays A$32,500 — TSB>=500k disallows carry-forward; excess=42.5k-32.5k=10k"
+      ]
+    },
+    {
+      "id": "O19",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "220000.00",
+        "concessionalSuperAud": "50000.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "20000.00"
+      },
+      "expected": {
+        "effectiveCapAud": 5250000,
+        "withinCapAud": 5000000,
+        "excessCapAud": 0,
+        "capRemainingAud": 250000,
+        "baseSuperTaxAud": 750000,
+        "div293CombinedIncomeAud": 27000000,
+        "div293TaxableAud": 2000000,
+        "div293TaxAud": 300000,
+        "totalSuperTaxAud": 1050000,
+        "effectiveSuperTaxRateBps": 2100
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Carry-forward pushes combined income over A$250k: Income A$220k, Super A$50k, Carry A$20k — 50k within 52.5k cap; 220k+50k=270k -> 20k Div293=3,000; base=7,500; total=10,500 (21.00%)"
+      ]
+    },
+    {
+      "id": "O20",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "260000.00",
+        "concessionalSuperAud": "80000.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "50000.00"
+      },
+      "expected": {
+        "effectiveCapAud": 8250000,
+        "withinCapAud": 8000000,
+        "excessCapAud": 0,
+        "capRemainingAud": 250000,
+        "baseSuperTaxAud": 1200000,
+        "div293TaxAud": 1200000,
+        "totalSuperTaxAud": 2400000,
+        "netSuperCreditedAud": 5600000,
+        "effectiveSuperTaxRateBps": 3000
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Carry-forward large A$50k + High income A$260k + Super A$80k (full A$80k caught by Div 293) — 80k*15%=12k base + 12k Div293 = 24k total"
+      ]
+    },
+    {
+      "id": "O21",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "0.00",
+        "concessionalSuperAud": "0.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "withinCapAud": 0,
+        "excessCapAud": 0,
+        "capRemainingAud": 3250000,
+        "baseSuperTaxAud": 0,
+        "div293TaxAud": 0,
+        "totalSuperTaxAud": 0,
+        "netSuperCreditedAud": 0,
+        "div293HeadroomAud": 25000000,
+        "effectiveSuperTaxRateBps": 0,
+        "hasExcessCap": false,
+        "hasDiv293": false
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Zero income and zero super (division-by-zero safe) — Zero inputs yield 0 tax and 0 bps rate without division error"
+      ]
+    },
+    {
+      "id": "O22",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "300000.00",
+        "concessionalSuperAud": "0.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "withinCapAud": 0,
+        "baseSuperTaxAud": 0,
+        "div293CombinedIncomeAud": 30000000,
+        "div293ExcessOver250kAud": 5000000,
+        "div293TaxableAud": 0,
+        "div293TaxAud": 0,
+        "totalSuperTaxAud": 0,
+        "effectiveSuperTaxRateBps": 0,
+        "hasDiv293": false
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "High income A$300k with zero super (no Div 293 because 0 low-tax contributions) — min(withinCap=0, excessOver250k=50k)=0 -> Div293=0"
+      ]
+    },
+    {
+      "id": "O23",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "0.00",
+        "concessionalSuperAud": "20000.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "withinCapAud": 2000000,
+        "capRemainingAud": 1250000,
+        "baseSuperTaxAud": 300000,
+        "div293TaxAud": 0,
+        "totalSuperTaxAud": 300000,
+        "div293HeadroomAud": 23000000
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Zero income A$0 with A$20,000 personal deductible super — 20k*15%=3,000; headroom=250k-20k=230k"
+      ]
+    },
+    {
+      "id": "O24",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "80000.00",
+        "concessionalSuperAud": "9600.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "withinCapAud": 960000,
+        "capRemainingAud": 2290000,
+        "baseSuperTaxAud": 144000,
+        "div293TaxAud": 0,
+        "totalSuperTaxAud": 144000,
+        "netSuperCreditedAud": 816000,
+        "div293HeadroomAud": 16040000
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Typical 12% SG on A$80,000 salary (Super A$9,600) — 9,600*15%=1,440; remaining=32,500-9,600=22,900"
+      ]
+    },
+    {
+      "id": "O25",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "120000.00",
+        "concessionalSuperAud": "14400.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "withinCapAud": 1440000,
+        "capRemainingAud": 1810000,
+        "baseSuperTaxAud": 216000,
+        "div293TaxAud": 0,
+        "totalSuperTaxAud": 216000,
+        "netSuperCreditedAud": 1224000
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Typical 12% SG on A$120,000 salary (Super A$14,400) — 14,400*15%=2,160; remaining=32,500-14,400=18,100"
+      ]
+    },
+    {
+      "id": "O26",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "200000.00",
+        "concessionalSuperAud": "24000.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "withinCapAud": 2400000,
+        "capRemainingAud": 850000,
+        "baseSuperTaxAud": 360000,
+        "div293CombinedIncomeAud": 22400000,
+        "div293HeadroomAud": 2600000,
+        "div293TaxAud": 0,
+        "totalSuperTaxAud": 360000
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Typical 12% SG on A$200,000 salary (Super A$24,000) — 24,000*15%=3,600; combined 224k -> 26k below Div293"
+      ]
+    },
+    {
+      "id": "O27",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "230000.00",
+        "concessionalSuperAud": "27600.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "withinCapAud": 2760000,
+        "capRemainingAud": 490000,
+        "baseSuperTaxAud": 414000,
+        "div293CombinedIncomeAud": 25760000,
+        "div293TaxableAud": 760000,
+        "div293TaxAud": 114000,
+        "totalSuperTaxAud": 528000,
+        "netSuperCreditedAud": 2232000
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Salary A$230k + 12% SG A$27,600 (triggers Div 293 on A$7,600) — 27,600*15%=4,140; 7,600*15%=1,140; total=5,280"
+      ]
+    },
+    {
+      "id": "O28",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "100000.00",
+        "concessionalSuperAud": "10000.03",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "baseSuperTaxAud": 150000,
+        "div293TaxAud": 0,
+        "totalSuperTaxAud": 150000
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "HALF_UP fractional cents: Super A$10,000.03 -> 15% = A$1,500.0045 -> A$1,500.00 — 1000003*15/100=150000.45->150000"
+      ]
+    },
+    {
+      "id": "O29",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "100000.00",
+        "concessionalSuperAud": "10000.04",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "baseSuperTaxAud": 150001,
+        "div293TaxAud": 0,
+        "totalSuperTaxAud": 150001
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "HALF_UP fractional cents: Super A$10,000.04 -> 15% = A$1,500.006 -> A$1,500.01 — 1000004*15/100=150000.6->150001 HALF_UP"
+      ]
+    },
+    {
+      "id": "O30",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "100000.00",
+        "concessionalSuperAud": "10000.10",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "baseSuperTaxAud": 150002,
+        "div293TaxAud": 0,
+        "totalSuperTaxAud": 150002
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "HALF_UP exact .5 cent: Super A$10,000.10 -> 15% = A$1,500.015 -> A$1,500.02 — 1000010*15/100=150001.5->150002 HALF_UP"
+      ]
+    },
+    {
+      "id": "O31",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "245123.45",
+        "concessionalSuperAud": "25678.90",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "withinCapAud": 2567890,
+        "baseSuperTaxAud": 385184,
+        "div293CombinedIncomeAud": 27080235,
+        "div293TaxableAud": 2080235,
+        "div293TaxAud": 312035,
+        "totalSuperTaxAud": 697219,
+        "netSuperCreditedAud": 1870671
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Partial Div 293 with cents: Income A$245,123.45 + Super A$25,678.90 — 2567890*15/100=385183.5->385184; excess=2080235*15/100=312035.25->312035; total=697219"
+      ]
+    },
+    {
+      "id": "O32",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "1000000.00",
+        "concessionalSuperAud": "32500.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "withinCapAud": 3250000,
+        "baseSuperTaxAud": 487500,
+        "div293TaxableAud": 3250000,
+        "div293TaxAud": 487500,
+        "totalSuperTaxAud": 975000,
+        "effectiveSuperTaxRateBps": 3000
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Very high income A$1,000,000 + Super A$32,500 (full Div 293) — 1M+32.5k -> full 32.5k taxed at 30% = 9,750"
+      ]
+    },
+    {
+      "id": "O33",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-07-15",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "150000.00",
+        "concessionalSuperAud": "40000.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "15000.00"
+      },
+      "expected": {
+        "effectiveCapAud": 4750000,
+        "withinCapAud": 4000000,
+        "excessCapAud": 0,
+        "capRemainingAud": 750000,
+        "baseSuperTaxAud": 600000,
+        "div293TaxAud": 0,
+        "totalSuperTaxAud": 600000
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "Carry-forward partial usage: Income A$150k, Super A$40k, Carry A$15k -> effectiveCap A$47.5k, remaining A$7.5k — Cap=32.5k+15k=47.5k; remaining=7.5k; base=40k*15%=6,000"
+      ]
+    },
+    {
+      "id": "O34",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2027-06-30",
+      "ruleVersion": "au-super-tax-fy2026-27",
+      "input": {
+        "div293IncomeAud": "240000.00",
+        "concessionalSuperAud": "32500.00",
+        "tsbUnder500k": "yes",
+        "carryForwardAud": "0.00"
+      },
+      "expected": {
+        "withinCapAud": 3250000,
+        "excessCapAud": 0,
+        "baseSuperTaxAud": 487500,
+        "div293CombinedIncomeAud": 27250000,
+        "div293TaxableAud": 2250000,
+        "div293TaxAud": 337500,
+        "totalSuperTaxAud": 825000,
+        "netSuperCreditedAud": 2425000
+      },
+      "sourceRefs": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"
+      ],
+      "derivation": [
+        "FY 2026-27 end-of-window evaluation date 2027-06-30 — Last day of FY26-27: 32.5k*15%=4,875; 22.5k*15%=3,375; total=8,250"
+      ]
+    }
+  ]
+}

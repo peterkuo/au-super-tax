@@ -1,0 +1,59 @@
+{
+  "version": "1.1.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "AU-SUPER-AUD: Strict non-negative AUD money parser (0.00..10000000.00, 2 decimal places / cents, ungrouped, unsigned)",
+      "regional": true
+    },
+    "div293IncomeField": {
+      "kind": "field",
+      "basis": "Division 293 income excluding super in AUD (0.00..10000000.00, ungrouped, <=2dp)",
+      "regional": true
+    },
+    "concessionalSuperField": {
+      "kind": "field",
+      "basis": "Total before-tax concessional super contributions in AUD (0.00..1000000.00, ungrouped, <=2dp)",
+      "regional": true
+    },
+    "tsbUnder500kField": {
+      "kind": "field",
+      "basis": "TSB < A$500,000 eligibility enum (yes / no)",
+      "regional": true
+    },
+    "carryForwardField": {
+      "kind": "field",
+      "basis": "Carry-forward unused concessional cap in AUD (0.00..200000.00, ungrouped, <=2dp)",
+      "regional": true
+    },
+    "concessionalCapCliff": {
+      "kind": "boundary",
+      "basis": "FY 2026-27 Concessional Cap A$32,500.00: <= A$32,500.00 has no excess; > A$32,500.00 triggers excess concessional contributions",
+      "regional": true
+    },
+    "div293ThresholdCliff": {
+      "kind": "boundary",
+      "basis": "Division 293 A$250,000 threshold (with default A$30,000 super): income A$220,000 -> combined A$250,000 (no Div 293); A$220,001 -> combined A$250,001 (Div 293 applies)",
+      "regional": true
+    }
+  }
+}

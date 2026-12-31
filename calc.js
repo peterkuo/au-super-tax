@@ -1,160 +1,151 @@
-'use strict';
+/* Auto-generated single-engine calc.js by webapp-kit/tools/compile-calc.mjs (v1.2).
+ * Source of truth: tools/calculator-kit/descriptor.json -> calc-descriptor.js + calc-kit.js.
+ */
+(function (root, factory) {
+  const api = factory(root);
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  }
+  root.auSuperTaxCalc = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, (root) => {
+  'use strict';
 
-// FY 2025-26 Australian Taxation Office (ATO) Superannuation & Division 293 constants
-const SG_RATE = 0.12;
-const MSCB_QUARTERLY = 62500;
-const MSCB_ANNUAL = MSCB_QUARTERLY * 4; // $250,000
-const CONCESSIONAL_CAP = 30000;
-const TSB_CARRY_LIMIT = 500000;
-const DIV293_THRESHOLD = 250000;
-const DIV293_RATE = 0.15;
-const SUPER_TAX_RATE = 0.15;
+  const CK = (typeof module === 'object' && module.exports)
+    ? require('./calc-kit.js')
+    : root.CalculatorKit;
+  const DESC = (typeof module === 'object' && module.exports)
+    ? require('./calc-descriptor.js')
+    : root.CalculatorDescriptor;
 
-// FY 2025-26 Australian resident individual income tax brackets (Stage 3)
-function calcResidentIncomeTax(taxableIncome) {
-  const inc = Math.max(0, taxableIncome);
-  if (inc <= 18200) return 0;
-  if (inc <= 45000) return (inc - 18200) * 0.16;
-  if (inc <= 135000) return 4288 + (inc - 45000) * 0.30;
-  if (inc <= 190000) return 31288 + (inc - 135000) * 0.37;
-  return 51638 + (inc - 190000) * 0.45;
-}
+  if (!CK || !DESC) {
+    throw new Error('au-super-tax: calc-kit.js and calc-descriptor.js must be loaded before calc.js');
+  }
 
-// Standard 2% Medicare levy with FY 2025-26 single low-income exemption & shade-in
-function calcMedicareLevy(taxableIncome) {
-  const inc = Math.max(0, taxableIncome);
-  if (inc <= 28011) return 0;
-  if (inc <= 35013) return (inc - 28011) * 0.10;
-  return inc * 0.02;
-}
+  const engine = CK.createCalculatorEngine(DESC);
 
-function clampInt(val, min, max, fallback) {
-  const n = Number(val);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.max(min, Math.min(max, Math.round(n)));
-}
+  const LAW_META = Object.freeze({
+    ruleSetId: "au-super-tax-fy2026-27",
+    region: "AU",
+    taxYear: 2027,
+    effectiveFrom: "2026-07-01",
+    effectiveTo: "2027-06-30",
+    reviewDue: "2027-06-01",
+    authority: "Australian Taxation Office (ATO)",
+    officialUrl: "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap",
+    currency: "AUD",
+    timeZone: "Australia/Sydney"
+  });
 
-function normalizeConfig(raw = {}) {
-  const salary = clampInt(raw.salary, 0, 2000000, 210000);
-  const extraContrib = clampInt(raw.extraContrib, 0, Math.min(200000, salary), 4800);
-  const carryForward = clampInt(raw.carryForward, 0, 180000, 0);
-  const tsbEligible = raw.tsbEligible !== undefined ? Boolean(raw.tsbEligible) : true;
-  const capSgAtMscb = raw.capSgAtMscb !== undefined ? Boolean(raw.capSgAtMscb) : true;
-  return {
-    schemaVersion: 1,
-    salary,
-    extraContrib,
-    carryForward,
-    tsbEligible,
-    capSgAtMscb
-  };
-}
+  const STORAGE_KEYS = Object.freeze({
+    stateV2: 'au-super-tax-state-v2',
+    mirrorV2: 'au-super-tax-mirror-v2',
+    optIn: 'au-super-tax-optin-v2',
+    optInGen: 'au-super-tax-optingen-v2',
+    lang: 'au-super-tax-lang-v1'
+  });
 
-function evaluateCore(salary, extraContrib, carryForward, tsbEligible, capSgAtMscb) {
-  const sgBase = capSgAtMscb ? Math.min(salary, MSCB_ANNUAL) : salary;
-  const sg = Math.round(sgBase * SG_RATE);
-  const totalConcessional = sg + extraContrib;
+  const DEFAULTS = Object.freeze({
+  "div293IncomeAud": "240000.00",
+  "concessionalSuperAud": "30000.00",
+  "tsbUnder500k": "yes",
+  "carryForwardAud": "0.00"
+});
 
-  const usableCarryForward = tsbEligible ? carryForward : 0;
-  const effectiveCap = CONCESSIONAL_CAP + usableCarryForward;
-  const capRemaining = effectiveCap - totalConcessional;
-  const excessConcessional = Math.max(0, totalConcessional - effectiveCap);
-  const lowTaxContrib = totalConcessional - excessConcessional;
+  const PRESETS = Object.freeze({
+  "div293Partial": {
+    "div293IncomeAud": "240000.00",
+    "concessionalSuperAud": "30000.00",
+    "tsbUnder500k": "yes",
+    "carryForwardAud": "0.00"
+  },
+  "fullCap32500": {
+    "div293IncomeAud": "150000.00",
+    "concessionalSuperAud": "32500.00",
+    "tsbUnder500k": "yes",
+    "carryForwardAud": "0.00"
+  },
+  "div293Full": {
+    "div293IncomeAud": "280000.00",
+    "concessionalSuperAud": "30000.00",
+    "tsbUnder500k": "yes",
+    "carryForwardAud": "0.00"
+  },
+  "carryForward": {
+    "div293IncomeAud": "180000.00",
+    "concessionalSuperAud": "42500.00",
+    "tsbUnder500k": "yes",
+    "carryForwardAud": "10000.00"
+  }
+});
 
-  // Voluntary concessional contributions (salary sacrifice / personal deductible) reduce taxable income,
-  // while any excess concessional contributions are added back to assessable income with a 15% tax offset.
-  const taxableIncomeBeforeExcess = Math.max(0, salary - extraContrib);
-  const assessableIncome = taxableIncomeBeforeExcess + excessConcessional;
-  const incomeTax = Math.round(calcResidentIncomeTax(assessableIncome));
-  const medicareLevy = Math.round(calcMedicareLevy(assessableIncome));
-  const eccTaxOffset = Math.round(excessConcessional * SUPER_TAX_RATE);
-  const netPersonalTax = Math.max(0, incomeTax + medicareLevy - eccTaxOffset);
+  const DEFAULT_EVAL_DATE = '2026-07-15';
 
-  const superStandardTax = Math.round(totalConcessional * SUPER_TAX_RATE);
+  function createDefaultRuntimeState() {
+    return { ...DEFAULTS };
+  }
 
-  // Division 293 income (surcharge income excl. reportable super) + low-tax concessional contributions
-  const div293Income = assessableIncome + lowTaxContrib;
-  const div293ThresholdHeadroom = DIV293_THRESHOLD - div293Income;
-  const div293Excess = Math.max(0, div293Income - DIV293_THRESHOLD);
-  const div293TaxableSuper = Math.min(div293Excess, lowTaxContrib);
-  const div293Tax = Math.round(div293TaxableSuper * DIV293_RATE);
+  function normalizeOutputVal(v) {
+    if (typeof v === 'bigint') {
+      const n = Number(v);
+      return Number.isSafeInteger(n) ? n : v.toString();
+    }
+    return v;
+  }
 
-  const totalSuperTax = superStandardTax + div293Tax;
-  const totalCombinedTax = netPersonalTax + totalSuperTax;
+  function evaluate(input, options) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      return { ok: false, reason: 'invalid-input', errorField: null, errors: [] };
+    }
+    const evalDate = (options && Object.prototype.hasOwnProperty.call(options, 'evaluationDate') && options.evaluationDate !== undefined)
+      ? options.evaluationDate
+      : DEFAULT_EVAL_DATE;
 
-  return {
-    salary,
-    extraContrib,
-    sgBase,
-    sgCappedByMscb: capSgAtMscb && salary > MSCB_ANNUAL,
-    sg,
-    totalConcessional,
-    usableCarryForward,
-    effectiveCap,
-    capRemaining,
-    excessConcessional,
-    lowTaxContrib,
-    taxableIncomeBeforeExcess,
-    assessableIncome,
-    incomeTax,
-    medicareLevy,
-    eccTaxOffset,
-    netPersonalTax,
-    superStandardTax,
-    div293Income,
-    div293ThresholdHeadroom,
-    div293Excess,
-    div293TaxableSuper,
-    div293Tax,
-    totalSuperTax,
-    totalCombinedTax
-  };
-}
+    const res = engine.evaluate(input, { evaluationDate: evalDate });
+    if (!res || !res.actionsAllowed) {
+      const firstErr = Array.isArray(res?.errors) && res.errors.length ? res.errors[0] : null;
+      return {
+        ok: false,
+        reason: res?.reason || firstErr?.code || 'validation-error',
+        errorField: res?.errorField || firstErr?.field || (res?.reason === 'invalid-evaluation-date' ? 'evaluationDate' : null),
+        errors: res?.errors || []
+      };
+    }
 
-function evaluateSuperTax(rawConfig = {}) {
-  const config = normalizeConfig(rawConfig);
-  const current = evaluateCore(
-    config.salary,
-    config.extraContrib,
-    config.carryForward,
-    config.tsbEligible,
-    config.capSgAtMscb
-  );
-  const baseline = evaluateCore(
-    config.salary,
-    0,
-    config.carryForward,
-    config.tsbEligible,
-    config.capSgAtMscb
-  );
-  const taxSavedVsZero = baseline.totalCombinedTax - current.totalCombinedTax;
+    const out = {
+      ok: true,
+      ruleSetId: res.snapshot.ruleSetId,
+      evaluationDate: res.snapshot.evaluationDate
+    };
+    for (const [k, v] of Object.entries(res.snapshot.outputs || {})) {
+      out[k] = normalizeOutputVal(v);
+    }
+    return out;
+  }
 
-  let status = 'safe';
-  if (current.excessConcessional > 0 && current.div293Tax > 0) status = 'both';
-  else if (current.excessConcessional > 0) status = 'overcap';
-  else if (current.div293Tax > 0) status = 'div293';
+  function evaluateRuntimeWithDrafts(state, drafts, options) {
+    const merged = { ...(state || DEFAULTS), ...(drafts || {}) };
+    return evaluate(merged, options);
+  }
 
-  return {
-    config,
-    ...current,
-    taxSavedVsZero,
-    maxExtraForCap: Math.max(0, current.effectiveCap - current.sg),
-    status
-  };
-}
+  function isValidStateV2(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+    for (const k of Object.keys(DEFAULTS)) {
+      if (!Object.prototype.hasOwnProperty.call(raw, k)) return false;
+      if (typeof raw[k] !== 'string' && typeof raw[k] !== 'number') return false;
+    }
+    return evaluate(raw).ok === true;
+  }
 
-if (typeof module !== 'undefined') {
-  module.exports = {
-    SG_RATE,
-    MSCB_ANNUAL,
-    CONCESSIONAL_CAP,
-    TSB_CARRY_LIMIT,
-    DIV293_THRESHOLD,
-    DIV293_RATE,
-    SUPER_TAX_RATE,
-    calcResidentIncomeTax,
-    calcMedicareLevy,
-    normalizeConfig,
-    evaluateSuperTax
-  };
-}
+  return Object.freeze({
+    LAW_META,
+    STORAGE_KEYS,
+    DEFAULTS,
+    PRESETS,
+    DEFAULT_EVAL_DATE,
+    createDefaultRuntimeState,
+    isValidStateV2,
+    compute: evaluate,
+    computeAuSuperTax: evaluate,
+    evaluateRuntimeWithDrafts
+  });
+});

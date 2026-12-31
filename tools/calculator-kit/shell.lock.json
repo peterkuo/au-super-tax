@@ -1,0 +1,14 @@
+{
+  "shellVersion": "1.1.0-shell",
+  "slug": "au-super-tax",
+  "defaultLang": "en",
+  "accent": "#0f766e",
+  "accentSoft": "#ccfbf1",
+  "hashes": {
+    "calc-shell.js": "b0179bcbbbf1a5904df55312889423a5b1330aedc36fe9255d317654d29b877f",
+    "sw.js": "315a48fada5f5beb773cb1f38c60f95d41c3297d650c2999ab382f64e738f554",
+    "site.js": "599e7deab2787d667f4c24ae6361999d0eb8f517585e8517c4d0ee0722d5684d",
+    "download.js": "818b43a1d3d973a0ee2e66f01f31d35181fc0f7e2f342273a410f36b1a0b837d",
+    "style.css": "4c6e15686e445f05b7c77171258aeef4c563f8238022e274953eba6536c0a27f"
+  }
+}

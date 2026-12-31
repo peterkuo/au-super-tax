@@ -1,416 +1,478 @@
 'use strict';
 
-const el = id => document.getElementById(id);
-const storageKey = 'au-super-tax.language';
-const stateKey = 'au-super-tax.state.v1';
-const language = el('language');
-const dialog = document.querySelector('dialog');
-const toast = el('toast');
-const toastText = el('toastText');
-const undoBtn = el('undoBtn');
+(() => {
+  const calc = globalThis.auSuperTaxCalc;
+  const shell = globalThis.calcKitShell;
+  const desc = globalThis.CalculatorDescriptor;
+  if (!calc || !shell || !desc) return;
 
-const DEFAULT_STATE = Object.freeze({
-  schemaVersion: 1,
-  salary: 210000,
-  extraContrib: 4800,
-  carryForward: 0,
-  tsbEligible: true,
-  capSgAtMscb: true
-});
+  const { STORAGE_KEYS, PRESETS } = calc;
+  const FIELD_IDS = (desc.inputs || []).map(f => f.id);
+  const DEFAULT_STATE = Object.freeze(
+    Object.fromEntries((desc.inputs || []).map(f => [f.id, String(f.default)]))
+  );
 
-let state = loadState();
-let lastUndoSnapshot = null;
-let toastTimer = 0;
-
-function showToast(message, options = {}) {
-  if (!toast || !toastText) return;
-  const durationMs = options.durationMs ?? 1800;
-  clearTimeout(toastTimer);
-  toastText.textContent = String(message ?? '');
-  if (options.canUndo && undoBtn) {
-    undoBtn.hidden = false;
-    toast.classList.add('has-action');
-  } else if (undoBtn) {
-    undoBtn.hidden = true;
-    toast.classList.remove('has-action');
-  }
-  if (typeof toast.showPopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    try { toast.showPopover(); } catch {}
-  }
-  toast.classList.add('show');
-  toastTimer = setTimeout(() => {
-    toast.classList.remove('show', 'has-action');
-    if (undoBtn) undoBtn.hidden = true;
-    if (typeof toast.hidePopover === 'function') {
-      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    }
-  }, durationMs);
-}
-
-function loadState() {
-  try {
-    const raw = localStorage.getItem(stateKey);
-    if (!raw) return normalizeConfig(DEFAULT_STATE);
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
-    return normalizeConfig(parsed);
-  } catch {
-    return normalizeConfig(DEFAULT_STATE);
-  }
-}
-
-function saveState() {
-  try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
-  } catch {
-    // Ignore storage quota or private mode restrictions cleanly.
-  }
-}
-
-let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
-el('version').textContent = RELEASE;
-language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
-
-function currentLang() {
-  return choice || detectLanguage(navigator.languages, navigator.language);
-}
-
-function formatAud(amount) {
-  const rounded = Math.round(amount);
-  const abs = Math.abs(rounded).toLocaleString('en-US');
-  return (rounded < 0 ? '−$' : '$') + abs;
-}
-
-function formatCompactAud(amount) {
-  const k = amount / 1000;
-  return Number.isInteger(k) ? '$' + k + 'k' : '$' + k.toFixed(1) + 'k';
-}
-
-function translate() {
-  const code = currentLang();
-  const t = messages[code];
-  document.documentElement.lang = code;
-  document.documentElement.dir = 'ltr';
-  document.title = t.appTitle + ' Calc';
-  el('appTitle').textContent = t.appTitle;
-  language.options[0].textContent = t.auto;
-  language.value = choice || 'auto';
-  for (const id of ['language', 'help', 'close']) {
-    const node = el(id);
-    if (node) node.setAttribute('aria-label', t[id]);
-  }
-  for (const node of document.querySelectorAll('[data-text]')) {
-    const key = node.dataset.text;
-    if (Object.hasOwn(t, key)) node.textContent = t[key];
-  }
-  const fb = el('feedback');
-  if (fb) {
-    const ver = typeof RELEASE === 'string' ? RELEASE : '';
-    const params = new URLSearchParams({ app: 'au-super-tax', v: ver, lang: code });
-    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
-  }
-  render();
-}
-
-language.onchange = () => {
-  choice = matchLanguage(language.value);
-  try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
-  } catch {}
-  if (location.protocol !== 'file:') {
-    const url = new URL(location.href);
-    url.searchParams.delete('lang');
-    history.replaceState(null, '', url);
-  }
-  translate();
-};
-
-window.addEventListener('languagechange', () => { if (!choice) translate(); });
-el('help').onclick = () => dialog.showModal();
-
-function svgEl(tag, attrs = {}, text = '') {
-  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-  if (text) node.textContent = text;
-  return node;
-}
-
-function renderRadar(result) {
-  const svg = el('radarSvg');
-  if (!svg) return;
-  const t = messages[currentLang()];
-  const W = 640;
-  const padL = 18;
-  const padR = 18;
-  const barW = W - padL - padR;
-  const nodes = [];
-
-  // Row 1: Concessional Cap Meter
-  const capMax = Math.max(result.effectiveCap, result.totalConcessional, 45000) * 1.08;
-  const capX = v => padL + Math.max(0, Math.min(1, v / capMax)) * barW;
-  const y1 = 38;
-  const h1 = 22;
-
-  nodes.push(svgEl('text', { x: padL, y: 24, fill: '#252f28', 'font-size': 12, 'font-weight': 700 }, t.meterCap));
-  nodes.push(svgEl('text', { x: W - padR, y: 24, 'text-anchor': 'end', fill: '#5b665e', 'font-size': 11.5 },
-    `${formatAud(result.totalConcessional)} / ${formatAud(result.effectiveCap)}`));
-
-  nodes.push(svgEl('rect', { x: padL, y: y1, width: barW, height: h1, rx: 6, fill: '#ebe8dd' }));
-
-  const sgWithin = Math.min(result.sg, result.effectiveCap);
-  const extraWithin = Math.max(0, Math.min(result.totalConcessional, result.effectiveCap) - sgWithin);
-  const wSg = Math.max(0, capX(sgWithin) - padL);
-  const wExtra = Math.max(0, capX(sgWithin + extraWithin) - capX(sgWithin));
-  const wExcess = Math.max(0, capX(result.totalConcessional) - capX(result.effectiveCap));
-
-  if (wSg > 0) nodes.push(svgEl('rect', { x: padL, y: y1, width: wSg, height: h1, rx: 4, fill: '#2f5746' }));
-  if (wExtra > 0) nodes.push(svgEl('rect', { x: padL + wSg, y: y1, width: wExtra, height: h1, rx: 2, fill: '#6b917f' }));
-  if (wExcess > 0) nodes.push(svgEl('rect', { x: capX(result.effectiveCap), y: y1, width: wExcess, height: h1, rx: 4, fill: '#a63429' }));
-
-  const baseCapX = capX(CONCESSIONAL_CAP);
-  nodes.push(svgEl('line', { x1: baseCapX, y1: y1 - 4, x2: baseCapX, y2: y1 + h1 + 4, stroke: '#252f28', 'stroke-width': 1.5, 'stroke-dasharray': '3 3' }));
-  nodes.push(svgEl('text', { x: baseCapX, y: y1 + h1 + 16, 'text-anchor': 'middle', fill: '#5b665e', 'font-size': 10.5 }, '$30k'));
-
-  if (result.effectiveCap > CONCESSIONAL_CAP) {
-    const effX = capX(result.effectiveCap);
-    nodes.push(svgEl('line', { x1: effX, y1: y1 - 4, x2: effX, y2: y1 + h1 + 4, stroke: '#2f5746', 'stroke-width': 2 }));
-    nodes.push(svgEl('text', { x: effX, y: y1 + h1 + 16, 'text-anchor': 'middle', fill: '#2f5746', 'font-size': 10.5, 'font-weight': 700 },
-      formatCompactAud(result.effectiveCap)));
+  function createDefaultState() {
+    return { ...DEFAULT_STATE };
   }
 
-  // Row 2: Division 293 Income vs $250k Threshold
-  const dMax = Math.max(result.div293Income, DIV293_THRESHOLD, 320000) * 1.06;
-  const dX = v => padL + Math.max(0, Math.min(1, v / dMax)) * barW;
-  const y2 = 112;
-  const h2 = 22;
-
-  nodes.push(svgEl('text', { x: padL, y: 98, fill: '#252f28', 'font-size': 12, 'font-weight': 700 }, t.meterDiv293));
-  nodes.push(svgEl('text', { x: W - padR, y: 98, 'text-anchor': 'end', fill: result.div293Tax > 0 ? '#a63429' : '#5b665e', 'font-size': 11.5, 'font-weight': result.div293Tax > 0 ? 700 : 400 },
-    `${formatAud(result.div293Income)} / $250,000`));
-
-  nodes.push(svgEl('rect', { x: padL, y: y2, width: barW, height: h2, rx: 6, fill: '#ebe8dd' }));
-
-  const div293BaseWidth = Math.max(0, dX(Math.min(result.div293Income, DIV293_THRESHOLD)) - padL);
-  const div293OverWidth = Math.max(0, dX(result.div293Income) - dX(DIV293_THRESHOLD));
-  if (div293BaseWidth > 0) {
-    nodes.push(svgEl('rect', { x: padL, y: y2, width: div293BaseWidth, height: h2, rx: 4, fill: '#2f5746' }));
-  }
-  if (div293OverWidth > 0) {
-    nodes.push(svgEl('rect', { x: dX(DIV293_THRESHOLD), y: y2, width: div293OverWidth, height: h2, rx: 4, fill: '#a63429' }));
-  }
-
-  const thrX = dX(DIV293_THRESHOLD);
-  nodes.push(svgEl('line', { x1: thrX, y1: y2 - 4, x2: thrX, y2: y2 + h2 + 4, stroke: '#252f28', 'stroke-width': 1.8, 'stroke-dasharray': '3 3' }));
-  nodes.push(svgEl('text', { x: thrX, y: y2 + h2 + 16, 'text-anchor': 'middle', fill: '#252f28', 'font-size': 10.5, 'font-weight': 700 }, '$250k Div 293'));
-
-  svg.replaceChildren(...nodes);
-}
-
-function render() {
-  const t = messages[currentLang()];
-  const result = evaluateSuperTax(state);
-  state = result.config;
-
-  const pill = el('statusPill');
-  const statusMap = {
-    safe: t.statusSafe,
-    div293: t.statusDiv293,
-    overcap: t.statusOvercap,
-    both: t.statusBoth
+  const stateSchema = {
+    isValidV2: raw => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+      for (const k of FIELD_IDS) {
+        if (!Object.prototype.hasOwnProperty.call(raw, k)) return false;
+        if (typeof raw[k] !== 'string') return false;
+      }
+      return calc.compute(raw).ok === true;
+    },
+    runtimeToV2: rt => Object.fromEntries(FIELD_IDS.map(k => [k, String(rt[k] ?? '')])),
+    v2ToRuntime: v2 => Object.fromEntries(FIELD_IDS.map(k => [k, String(v2[k] ?? '')]))
   };
-  pill.dataset.status = result.status;
-  pill.textContent = statusMap[result.status];
 
-  if (result.capRemaining >= 0) {
-    el('heroLabel').textContent = t.heroLabel;
-    el('capRemainingVal').textContent = formatAud(result.capRemaining);
-  } else {
-    el('heroLabel').textContent = t.heroOverLabel;
-    el('capRemainingVal').textContent = formatAud(result.excessConcessional);
+  const storage = shell.createStorageAdapter(STORAGE_KEYS, stateSchema);
+  let currentLang = 'en';
+  let runtime = createDefaultState();
+  let drafts = {};
+  let undoSnapshot = null;
+  let undoTimer = null;
+  let lastResult = null;
+
+  function getDict() {
+    const m = typeof messages !== 'undefined' ? messages : {};
+    return m[currentLang] || m.en || {};
   }
 
-  el('subMetric').textContent = t.subMetric
-    .replace('{sg}', formatAud(result.sg))
-    .replace('{cap}', formatAud(result.effectiveCap));
-
-  const dTaxNode = el('div293TaxVal');
-  dTaxNode.textContent = formatAud(result.div293Tax);
-  dTaxNode.className = 'num ' + (result.div293Tax > 0 ? 'danger-text' : 'accent-text');
-
-  el('div293Detail').textContent = result.div293Excess > 0
-    ? t.div293Over.replace('{amt}', formatAud(result.div293Excess)).replace('{taxable}', formatAud(result.div293TaxableSuper))
-    : t.div293Under.replace('{amt}', formatAud(result.div293ThresholdHeadroom));
-
-  const savedNode = el('taxSavedVal');
-  savedNode.textContent = (result.taxSavedVsZero > 0 ? '+' : '') + formatAud(result.taxSavedVsZero);
-  savedNode.className = 'num ' + (result.taxSavedVsZero >= 0 ? 'accent-text' : 'danger-text');
-
-  for (const btn of document.querySelectorAll('[data-salary]')) {
-    btn.setAttribute('aria-pressed', String(Number(btn.dataset.salary) === state.salary));
-  }
-  el('tsbBtn').setAttribute('aria-pressed', String(state.tsbEligible));
-  el('tsbHint').textContent = state.tsbEligible
-    ? t.tsbHintOn.replace('{amt}', formatAud(state.carryForward))
-    : t.tsbHintOff;
-
-  for (const btn of document.querySelectorAll('[data-mscb]')) {
-    btn.setAttribute('aria-pressed', String((btn.dataset.mscb === '1') === state.capSgAtMscb));
+  function formatAudCents(cents) {
+    const n = Number(cents);
+    if (!Number.isFinite(n)) return '—';
+    const neg = n < 0;
+    const abs = Math.round(Math.abs(n));
+    const whole = Math.floor(abs / 100);
+    const rem = String(abs % 100).padStart(2, '0');
+    const grouped = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (neg ? '-A$' : 'A$') + grouped + '.' + rem;
   }
 
-  const salaryInput = el('salary');
-  if (document.activeElement !== salaryInput) salaryInput.value = String(state.salary);
-  el('salaryRange').value = String(Math.max(40000, Math.min(400000, state.salary)));
+  function formatBps(bps) {
+    const n = Number(bps);
+    if (!Number.isFinite(n)) return '—';
+    return (n / 100).toFixed(2) + '%';
+  }
 
-  const extraInput = el('extraContrib');
-  if (document.activeElement !== extraInput) extraInput.value = String(state.extraContrib);
-  el('extraRange').value = String(Math.min(60000, state.extraContrib));
+  function setLang(lang, persist = true) {
+    currentLang = lang === 'zh-TW' ? 'zh-TW' : 'en';
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = 'ltr';
+    const sel = document.getElementById('langSelect');
+    if (sel) sel.value = currentLang;
+    if (persist) storage.safeSet(STORAGE_KEYS.lang, currentLang);
+    const d = getDict();
+    if (d.title) document.title = d.title;
+    document.querySelectorAll('[data-text]').forEach(el => {
+      const k = el.dataset.text;
+      if (k && d[k]) el.textContent = d[k];
+    });
+    document.querySelectorAll('[data-title]').forEach(el => {
+      const k = el.dataset.title;
+      if (k && d[k]) el.title = d[k];
+    });
+    render();
+  }
 
-  const carryInput = el('carryForward');
-  if (document.activeElement !== carryInput) carryInput.value = String(state.carryForward);
-  carryInput.disabled = !state.tsbEligible;
+  function armUndo(prevRuntime, prevDrafts) {
+    undoSnapshot = { runtime: { ...prevRuntime }, drafts: { ...prevDrafts } };
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => { undoSnapshot = null; renderAlerts(); }, 8000);
+  }
 
-  el('bdSg').textContent = formatAud(result.sg);
-  el('bdDiv293Inc').textContent = formatAud(result.div293Income);
-  el('bdSuperTax').textContent = formatAud(result.totalSuperTax);
-  el('bdPersonalTax').textContent = formatAud(result.netPersonalTax);
+  function syncInputsToDom() {
+    const st = storage.getState();
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const val = Object.prototype.hasOwnProperty.call(drafts, id) ? drafts[id] : runtime[id];
+      if (el.value !== String(val)) el.value = String(val);
+      el.setAttribute('aria-invalid', Object.prototype.hasOwnProperty.call(drafts, id) ? 'true' : 'false');
+    });
 
-  renderRadar(result);
-}
+    const toggle = document.getElementById('saveToggle');
+    if (toggle) toggle.checked = st.storageOptIn;
+    const hasSavedControls = st.storageOptIn || st.storageCorruptError || st.conflictPending || st.clearFailedError;
+    const clearBtn = document.getElementById('clearSavedBtn');
+    const confirmBtn = document.getElementById('confirmClearBtn');
+    const cancelBtn = document.getElementById('cancelClearBtn');
+    if (clearBtn) clearBtn.hidden = !hasSavedControls || st.pendingClearConfirm;
+    if (confirmBtn) confirmBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+    if (cancelBtn) cancelBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+  }
 
-function updateState(patch) {
-  state = normalizeConfig({ ...state, ...patch });
-  saveState();
-  render();
-}
+  function renderAlerts() {
+    const host = document.getElementById('alertHost');
+    if (!host) return;
+    host.textContent = '';
+    const d = getDict();
+    const st = storage.getState();
 
-for (const btn of document.querySelectorAll('[data-salary]')) {
-  btn.onclick = () => updateState({ salary: Number(btn.dataset.salary) });
-}
+    if (undoSnapshot) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.undoNotice;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-sm';
+      btn.textContent = d.undoBtn;
+      btn.onclick = () => {
+        if (!undoSnapshot) return;
+        runtime = { ...undoSnapshot.runtime };
+        drafts = { ...undoSnapshot.drafts };
+        undoSnapshot = null;
+        clearTimeout(undoTimer);
+        if (storage.getState().storageOptIn && Object.keys(drafts).length === 0) {
+          storage.writeStateV2(runtime, false);
+        }
+        render();
+      };
+      box.append(p, btn);
+      host.appendChild(box);
+    }
 
-el('salaryDown').onclick = () => updateState({ salary: state.salary - 5000 });
-el('salaryUp').onclick = () => updateState({ salary: state.salary + 5000 });
-el('salary').oninput = () => {
-  const v = Number(el('salary').value);
-  if (Number.isFinite(v) && v >= 0) updateState({ salary: v });
-};
-el('salary').onblur = () => { el('salary').value = String(state.salary); };
-el('salaryRange').oninput = () => updateState({ salary: Number(el('salaryRange').value) });
+    if (st.clearFailedError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.clearFailedNotice;
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn-sm btn-danger';
+      retryBtn.textContent = d.retryClear;
+      retryBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+      box.append(p, retryBtn);
+      host.appendChild(box);
+    }
 
-el('extraDown').onclick = () => updateState({ extraContrib: Math.max(0, state.extraContrib - 1000) });
-el('extraUp').onclick = () => updateState({ extraContrib: state.extraContrib + 1000 });
-el('extraContrib').oninput = () => {
-  const v = Number(el('extraContrib').value);
-  if (Number.isFinite(v) && v >= 0) updateState({ extraContrib: v });
-};
-el('extraContrib').onblur = () => { el('extraContrib').value = String(state.extraContrib); };
-el('extraRange').oninput = () => updateState({ extraContrib: Number(el('extraRange').value) });
+    if (st.storageCorruptError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.corruptNotice;
+      if (!st.pendingRecoverConfirm) {
+        const startBtn = document.createElement('button');
+        startBtn.type = 'button';
+        startBtn.className = 'btn-sm';
+        startBtn.textContent = d.recoverDefaults;
+        startBtn.onclick = () => { storage.setPendingRecoverConfirm(true); renderAlerts(); };
+        box.append(p, startBtn);
+      } else {
+        const clearOnlyBtn = document.createElement('button');
+        clearOnlyBtn.type = 'button';
+        clearOnlyBtn.className = 'btn-sm btn-danger';
+        clearOnlyBtn.textContent = d.clearCorruptOnly;
+        clearOnlyBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+        const clearResetBtn = document.createElement('button');
+        clearResetBtn.type = 'button';
+        clearResetBtn.className = 'btn-sm btn-danger';
+        clearResetBtn.textContent = d.resetInputsToo;
+        clearResetBtn.onclick = () => {
+          armUndo(runtime, drafts);
+          if (storage.clearAllAppStorage()) {
+            runtime = createDefaultState();
+            drafts = {};
+          }
+          render();
+        };
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn-sm';
+        cancelBtn.textContent = d.cancelBtn;
+        cancelBtn.onclick = () => { storage.setPendingRecoverConfirm(false); renderAlerts(); };
+        box.append(p, clearOnlyBtn, clearResetBtn, cancelBtn);
+      }
+      host.appendChild(box);
+    }
 
-el('fillCapBtn').onclick = () => {
-  const res = evaluateSuperTax(state);
-  updateState({ extraContrib: res.maxExtraForCap });
-};
+    if (st.conflictPending) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.conflictNotice;
+      const reloadBtn = document.createElement('button');
+      reloadBtn.type = 'button';
+      reloadBtn.className = 'btn-sm';
+      reloadBtn.textContent = d.reloadLatest;
+      reloadBtn.onclick = () => {
+        const loaded = storage.reloadLatestFromStorage();
+        if (loaded.ok) { runtime = loaded.runtime; drafts = {}; }
+        render();
+      };
+      const overwriteBtn = document.createElement('button');
+      overwriteBtn.type = 'button';
+      overwriteBtn.className = 'btn-sm';
+      overwriteBtn.textContent = d.overwriteSaved;
+      overwriteBtn.onclick = () => {
+        storage.clearConflict();
+        storage.writeStateV2(runtime, true, true);
+        render();
+      };
+      box.append(p, reloadBtn, overwriteBtn);
+      host.appendChild(box);
+    }
+  }
 
-el('tsbBtn').onclick = () => updateState({ tsbEligible: !state.tsbEligible });
-el('carryDown').onclick = () => updateState({ carryForward: Math.max(0, state.carryForward - 2000) });
-el('carryUp').onclick = () => updateState({ carryForward: state.carryForward + 2000 });
-el('carryForward').oninput = () => {
-  const v = Number(el('carryForward').value);
-  if (Number.isFinite(v) && v >= 0) updateState({ carryForward: v });
-};
-el('carryForward').onblur = () => { el('carryForward').value = String(state.carryForward); };
+  function render() {
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    if (mBox) mBox.hidden = true;
+    if (mArea) mArea.value = '';
 
-for (const btn of document.querySelectorAll('[data-mscb]')) {
-  btn.onclick = () => updateState({ capSgAtMscb: btn.dataset.mscb === '1' });
-}
+    syncInputsToDom();
+    renderAlerts();
 
-el('share').onclick = async () => {
-  const t = messages[currentLang()];
-  const shareUrl = location.protocol === 'file:' ? 'https://peterkuo.github.io/au-super-tax/' : location.href.split('#')[0];
-  try {
-    if (navigator.share) {
-      await navigator.share({ title: t.appTitle, url: shareUrl });
+    const d = getDict();
+    const res = calc.evaluateRuntimeWithDrafts(runtime, drafts);
+    lastResult = res;
+
+    const statusEl = document.getElementById('statusBanner');
+    const actionBtns = ['copyBtn', 'csvBtn', 'printBtn'].map(id => document.getElementById(id));
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const OUTPUT_IDS = [
+      'msTotalVal', 'msBaseVal', 'msDiv293Val',
+      'kpiTotalVal', 'kpiBaseVal', 'kpiDiv293Val', 'kpiCapRemVal',
+      'rowEffCapVal', 'rowCarryUsedVal', 'rowWithinCapVal', 'rowExcessCapVal',
+      'rowCapRemainingVal', 'rowBaseTaxVal', 'rowDiv293CombinedVal',
+      'rowDiv293ExcessVal', 'rowDiv293TaxableVal', 'rowDiv293TaxVal',
+      'rowTotalTaxVal', 'rowNetCreditedVal', 'rowEffRateVal'
+    ];
+
+    if (!res.ok) {
+      if (res.errorField) {
+        const badEl = document.getElementById(res.errorField);
+        if (badEl) badEl.setAttribute('aria-invalid', 'true');
+      }
+      if (statusEl) {
+        statusEl.className = 'status-banner status-danger';
+        statusEl.textContent = d.errInvalidInput + (res.errorField ? ' (' + res.errorField + ')' : '');
+      }
+      OUTPUT_IDS.forEach(id => setText(id, '—'));
+      actionBtns.forEach(b => { if (b) b.disabled = true; });
       return;
     }
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(shareUrl);
-      showToast(t.shareCopied);
-      return;
-    }
-    showToast(t.shareFailed);
-  } catch (err) {
-    if (err && err.name === 'AbortError') return;
-    showToast(t.shareFailed);
-  }
-};
+    actionBtns.forEach(b => { if (b) b.disabled = false; });
 
-el('copySummary').onclick = async () => {
-  const t = messages[currentLang()];
-  const res = evaluateSuperTax(state);
-  const text = t.summaryTemplate
-    .replace('{salary}', formatAud(res.salary))
-    .replace('{sg}', formatAud(res.sg))
-    .replace('{extra}', formatAud(res.extraContrib))
-    .replace('{cap}', formatAud(res.effectiveCap))
-    .replace('{remaining}', formatAud(res.capRemaining))
-    .replace('{div293Inc}', formatAud(res.div293Income))
-    .replace('{div293Tax}', formatAud(res.div293Tax))
-    .replace('{saved}', (res.taxSavedVsZero > 0 ? '+' : '') + formatAud(res.taxSavedVsZero));
-  try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(text);
-      showToast(t.copied);
+    setText('msTotalVal', formatAudCents(res.totalSuperTaxAud));
+    setText('msBaseVal', formatAudCents(res.baseSuperTaxAud));
+    setText('msDiv293Val', formatAudCents(res.div293TaxAud));
+
+    setText('kpiTotalVal', formatAudCents(res.totalSuperTaxAud));
+    setText('kpiBaseVal', formatAudCents(res.baseSuperTaxAud));
+    setText('kpiDiv293Val', formatAudCents(res.div293TaxAud));
+    setText('kpiCapRemVal', formatAudCents(res.capRemainingAud));
+
+    setText('rowEffCapVal', formatAudCents(res.effectiveCapAud));
+    setText('rowCarryUsedVal', formatAudCents(res.usableCarryForwardAud));
+    setText('rowWithinCapVal', formatAudCents(res.withinCapAud));
+    setText('rowExcessCapVal', formatAudCents(res.excessCapAud));
+    setText('rowCapRemainingVal', formatAudCents(res.capRemainingAud));
+    setText('rowBaseTaxVal', formatAudCents(res.baseSuperTaxAud));
+    setText('rowDiv293CombinedVal', formatAudCents(res.div293CombinedIncomeAud));
+    setText('rowDiv293ExcessVal', formatAudCents(res.div293ExcessOver250kAud));
+    setText('rowDiv293TaxableVal', formatAudCents(res.div293TaxableAud));
+    setText('rowDiv293TaxVal', formatAudCents(res.div293TaxAud));
+    setText('rowTotalTaxVal', formatAudCents(res.totalSuperTaxAud));
+    setText('rowNetCreditedVal', formatAudCents(res.netSuperCreditedAud));
+    setText('rowEffRateVal', formatBps(res.effectiveSuperTaxRateBps));
+
+    let bannerCls = 'status-ok';
+    let bannerMsg = d.stSafe;
+    if (res.hasExcessCap && res.hasDiv293) {
+      bannerCls = 'status-danger';
+      bannerMsg = d.stBoth;
+    } else if (res.hasExcessCap) {
+      bannerCls = 'status-danger';
+      bannerMsg = d.stOvercap;
+    } else if (res.hasDiv293) {
+      bannerCls = 'status-warn';
+      bannerMsg = d.stDiv293;
+    }
+    if (statusEl) {
+      statusEl.className = 'status-banner ' + bannerCls;
+      statusEl.textContent = bannerMsg;
+    }
+  }
+
+  function showToast(text) {
+    const el = document.getElementById('toastStatus');
+    if (!el) return;
+    el.textContent = text;
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { el.textContent = ''; }, 3000);
+  }
+
+  function onFieldInput(id, raw) {
+    const trimmed = String(raw).trim();
+    const candidate = { ...runtime, ...drafts, [id]: trimmed };
+    const check = calc.compute(candidate);
+    if (check.ok) {
+      drafts = {};
+      runtime = candidate;
+      storage.setDirty(true);
+      if (storage.getState().storageOptIn) {
+        storage.writeStateV2(runtime, false);
+      }
     } else {
-      showToast(t.copyFallback);
+      drafts = { ...drafts, [id]: raw };
     }
-  } catch {
-    showToast(t.copyFallback);
+    render();
   }
-};
 
-el('resetBtn').onclick = () => {
-  lastUndoSnapshot = { ...state };
-  state = normalizeConfig(DEFAULT_STATE);
-  saveState();
-  render();
-  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
-};
-
-undoBtn.onclick = () => {
-  if (!lastUndoSnapshot) return;
-  state = normalizeConfig(lastUndoSnapshot);
-  lastUndoSnapshot = null;
-  saveState();
-  render();
-  clearTimeout(toastTimer);
-  toast.classList.remove('show', 'has-action');
-  undoBtn.hidden = true;
-  if (typeof toast.hidePopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  function buildSummaryText() {
+    if (!lastResult || !lastResult.ok) return '';
+    const r = lastResult;
+    const d = getDict();
+    return [
+      d.title,
+      `${d.lblIncome}: A$${runtime.div293IncomeAud} | ${d.lblSuper}: A$${runtime.concessionalSuperAud} | ${d.rowEffCap}: ${formatAudCents(r.effectiveCapAud)}`,
+      `${d.kpiTotal}: ${formatAudCents(r.totalSuperTaxAud)} (${formatBps(r.effectiveSuperTaxRateBps)}) | ${d.kpiBase}: ${formatAudCents(r.baseSuperTaxAud)} | ${d.kpiDiv293}: ${formatAudCents(r.div293TaxAud)}`
+    ].join('\n');
   }
-};
 
-// Global keyboard shortcut '?' to open Help when not typing in an input
-document.addEventListener('keydown', event => {
-  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-    const tag = document.activeElement?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    if (!dialog.open) {
-      event.preventDefault();
-      dialog.showModal();
-    }
+  function exportCsv() {
+    if (!lastResult || !lastResult.ok) return;
+    const r = lastResult;
+    const d = getDict();
+    const colItem = currentLang === 'zh-TW' ? '項目' : 'Metric';
+    const colVal = currentLang === 'zh-TW' ? '數值' : 'Value';
+    const rows = [
+      [colItem, colVal],
+      ['Rule Set', calc.LAW_META.ruleSetId],
+      [d.lblIncome, runtime.div293IncomeAud],
+      [d.lblSuper, runtime.concessionalSuperAud],
+      [d.lblTsb, runtime.tsbUnder500k === 'yes' ? d.tsbYes : d.tsbNo],
+      [d.lblCarry, runtime.carryForwardAud],
+      [d.rowEffCap, formatAudCents(r.effectiveCapAud)],
+      [d.rowCarryUsed, formatAudCents(r.usableCarryForwardAud)],
+      [d.rowWithinCap, formatAudCents(r.withinCapAud)],
+      [d.rowExcessCap, formatAudCents(r.excessCapAud)],
+      [d.rowCapRemaining, formatAudCents(r.capRemainingAud)],
+      [d.rowBaseTax, formatAudCents(r.baseSuperTaxAud)],
+      [d.rowDiv293Combined, formatAudCents(r.div293CombinedIncomeAud)],
+      [d.rowDiv293Excess, formatAudCents(r.div293ExcessOver250kAud)],
+      [d.rowDiv293Taxable, formatAudCents(r.div293TaxableAud)],
+      [d.rowDiv293Tax, formatAudCents(r.div293TaxAud)],
+      [d.rowTotalTax, formatAudCents(r.totalSuperTaxAud)],
+      [d.rowNetCredited, formatAudCents(r.netSuperCreditedAud)],
+      [d.rowEffRate, formatBps(r.effectiveSuperTaxRateBps)]
+    ];
+    shell.exportCsvFile('au-super-tax-fy2026-27.csv', rows);
+    showToast(d.csvDone);
   }
-});
 
-// Global error boundary fallback
-window.addEventListener('error', () => {
-  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
-});
-window.addEventListener('unhandledrejection', () => {
-  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
-});
+  function boot() {
+    const relEl = document.getElementById('activeVersion');
+    if (relEl && typeof RELEASE === 'string') relEl.textContent = RELEASE;
 
-translate();
+    const savedLang = storage.safeGet(STORAGE_KEYS.lang);
+    const initialLang = (savedLang.ok && (savedLang.value === 'en' || savedLang.value === 'zh-TW'))
+      ? savedLang.value
+      : 'en';
+
+    const booted = storage.bootFromStorage();
+    if (booted.restored && booted.runtime) runtime = booted.runtime;
+
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', e => onFieldInput(id, e.target.value));
+        el.addEventListener('change', e => onFieldInput(id, e.target.value));
+      }
+    });
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset;
+        if (!PRESETS[key]) return;
+        armUndo(runtime, drafts);
+        runtime = { ...createDefaultState(), ...PRESETS[key] };
+        drafts = {};
+        if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+        render();
+      });
+    });
+
+    document.getElementById('resetBtn')?.addEventListener('click', () => {
+      armUndo(runtime, drafts);
+      runtime = createDefaultState();
+      drafts = {};
+      if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+      render();
+    });
+
+    document.getElementById('langSelect')?.addEventListener('change', e => setLang(e.target.value, true));
+
+    document.getElementById('saveToggle')?.addEventListener('change', e => {
+      if (e.target.checked) {
+        if (storage.getState().storageCorruptError) { e.target.checked = false; render(); return; }
+        storage.setPendingClearConfirm(false);
+        storage.writeStateV2(runtime, true);
+      } else {
+        e.target.checked = true;
+        storage.setPendingClearConfirm(true);
+      }
+      render();
+    });
+
+    document.getElementById('clearSavedBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(true);
+      render();
+    });
+    document.getElementById('confirmClearBtn')?.addEventListener('click', () => {
+      storage.clearAllAppStorage();
+      render();
+    });
+    document.getElementById('cancelClearBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(false);
+      render();
+    });
+
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    document.getElementById('closeManualCopyBtn')?.addEventListener('click', () => {
+      if (mBox) mBox.hidden = true;
+      if (mArea) mArea.value = '';
+    });
+
+    document.getElementById('copyBtn')?.addEventListener('click', async () => {
+      const text = buildSummaryText();
+      if (!text) return;
+      const ok = await shell.copyTextWithFallback(text, mBox, mArea);
+      showToast(ok ? getDict().copied : getDict().copyFailed);
+    });
+
+    document.getElementById('csvBtn')?.addEventListener('click', exportCsv);
+
+    document.getElementById('shareBtn')?.addEventListener('click', async () => {
+      const url = shell.getCleanShareUrl('au-super-tax', location);
+      const ok = await shell.copyTextWithFallback(url, mBox, mArea);
+      showToast(ok ? getDict().shared : getDict().copyFailed);
+    });
+
+    document.getElementById('printBtn')?.addEventListener('click', () => window.print());
+
+    const dialog = document.getElementById('aboutDialog');
+    document.getElementById('aboutBtn')?.addEventListener('click', () => dialog?.showModal?.());
+    document.getElementById('closeAboutBtn')?.addEventListener('click', () => dialog?.close?.());
+
+    window.addEventListener('storage', e => {
+      if (storage.handleCrossTabStorageEvent(e)) render();
+    });
+
+    globalThis.webAppCanReload = () => {
+      const st = storage.getState();
+      return !st.dirtyUnsaved && !st.conflictPending && Object.keys(drafts).length === 0;
+    };
+    setLang(initialLang, false);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

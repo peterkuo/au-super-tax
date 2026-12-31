@@ -1,22 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="AU">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="AU Super & Div 293 Calc — offline FY 2025–26 Australian superannuation calculator for 12% SG, $30k concessional cap, carry-forward unused cap, and $250k Division 293 extra 15% tax.">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="description" content="Australia ATO FY 2026–27 Superannuation Concessional Cap (A$32,500), 5-year carry-forward unused cap (TSB < A$500k), 15% contributions tax, and Division 293 additional 15% tax (A$250,000 threshold) calculator.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="AU Super &amp; Div 293 Calc">
-  <meta property="og:description" content="Calculate Australian 12% SG, $30k concessional cap headroom, carry-forward balance, and $250k Division 293 extra 15% tax offline.">
-  <title>AU Super &amp; Div 293 Calc</title>
+  <meta property="og:description" content="Calculate Australia ATO FY 2026–27 A$32,500 concessional super cap, 15% contributions tax, carry-forward cap, and A$250,000 Division 293 extra 15% tax offline.">
+  <title>AU Super &amp; Div 293 Calculator (FY 2026–27)</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://taione.goatcounter.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/app-192.png">
+  <link rel="icon" href="./icons/app-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./icons/app-180.png">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-shell.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
@@ -25,201 +29,186 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
+  <a class="skip-link" href="#main" data-text="skipToMain">Skip to calculator</a>
+  <main id="main">
     <header class="topbar">
       <div class="brand">
         <div class="title-row">
-          <strong id="appTitle">AU Super &amp; Div 293</strong>
-          <span class="region-badge" data-text="regionBadge">AU Only</span>
+          <svg class="brand-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+            <path d="M7 16v-4M12 16V8M17 16v-6" fill="none"></path>
+          </svg>
+          <strong data-text="appName">AU Super &amp; Div 293 (FY 2026–27)</strong>
         </div>
-        <span class="ver-wrap" dir="ltr">
-          <small id="version"></small>
-          <small class="beta-tag">· Beta</small>
-          <small class="byline">by TaiOne</small>
-        </span>
+        <span class="sub" data-text="appSub">ATO A$32,500 Cap · 15% Contributions Tax · A$250k Div 293 (+15%)</span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
-        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+        <label class="sr-only" for="langSelect" data-text="langLabel">Language</label>
+        <select id="langSelect" class="lang-select" aria-label="Language">
+          <option value="en" selected>EN</option>
+          <option value="zh-TW">繁體中文</option>
+        </select>
+        <a id="offline" class="btn-ghost" href="./offline.html" download="au-super-tax-offline.html" data-text="offlineSave" data-title="offlineTitle">Offline version</a>
+        <button id="aboutBtn" type="button" class="btn-ghost" data-text="about">About</button>
       </div>
     </header>
 
-    <section class="card hero-card" aria-live="polite">
-      <div class="hero-head">
-        <span id="heroLabel" class="label" data-text="heroLabel">Concessional cap remaining</span>
-        <span id="statusPill" class="status-pill" data-status="safe">Within cap · No Div 293</span>
-      </div>
-      <div class="hero-metric">
-        <output id="capRemainingVal" dir="ltr">$0</output>
-        <span id="subMetric" class="sub-metric"></span>
-      </div>
-      <div class="hero-foot">
-        <span class="muted" data-text="div293RowLabel">Division 293 extra tax (15%)</span>
-        <div class="foot-right">
-          <strong id="div293TaxVal" class="num" dir="ltr">$0</strong>
-          <small id="div293Detail" class="muted num"></small>
-        </div>
-      </div>
-      <div class="hero-foot">
-        <span class="muted" data-text="savedRowLabel">Est. net tax saved (vs $0 extra)</span>
-        <strong id="taxSavedVal" class="num accent-text" dir="ltr">$0</strong>
-      </div>
+    <div class="law-banner" role="note">
+      <span class="law-pill" data-text="lawBadge">ATO FY 2026–27 (1 Jul 2026 – 30 Jun 2027): A$32,500 Concessional Cap · 5-Yr Carry-Forward (TSB &lt; A$500k) · 15% Tax · A$250k Div 293 (+15%)</span>
+    </div>
+
+    <div id="alertHost" class="alert-host" aria-live="polite"></div>
+
+    <section class="mobile-summary-strip" aria-label="Super Tax Summary">
+      <div class="ms-item"><span data-text="msTotal">Total Super Tax</span><strong id="msTotalVal">A$7,500.00</strong></div>
+      <div class="ms-item"><span data-text="msBase">Base 15% Tax</span><strong id="msBaseVal">A$4,500.00</strong></div>
+      <div class="ms-item"><span data-text="msDiv293">Div 293 (+15%)</span><strong id="msDiv293Val">A$3,000.00</strong></div>
     </section>
 
-    <section class="card controls-card">
-      <div class="field">
-        <div class="field-head">
-          <label for="salary" class="label" data-text="salaryLabel">Annual base salary (ex. super, AUD)</label>
-          <div class="preset-row" role="group" aria-label="Salary presets">
-            <button type="button" class="pill-xs" data-salary="120000">$120k</button>
-            <button type="button" class="pill-xs" data-salary="190000">$190k</button>
-            <button type="button" class="pill-xs" data-salary="230000">$230k</button>
-            <button type="button" class="pill-xs" data-salary="280000">$280k</button>
+    <div class="calc-grid">
+      <section class="panel inputs-panel" aria-labelledby="inputsHeading">
+        <div class="section-head">
+          <h1 id="inputsHeading" data-text="inputsHeading">Income, Super &amp; Carry-Forward (FY 2026–27)</h1>
+          <button id="resetBtn" type="button" class="btn-sm" data-text="resetBtn">Reset</button>
+        </div>
+
+        <div class="preset-row" role="group" aria-label="Quick scenarios">
+          <button type="button" class="chip" data-preset="div293Partial" data-text="presetDiv293Partial">Div 293 Partial</button>
+          <button type="button" class="chip" data-preset="fullCap32500" data-text="presetFullCap">Full $32.5k Cap</button>
+          <button type="button" class="chip" data-preset="div293Full" data-text="presetDiv293Full">Full Div 293</button>
+          <button type="button" class="chip" data-preset="carryForward" data-text="presetCarryFwd">Carry-Forward</button>
+        </div>
+
+        <div class="fields-grid">
+          <div class="field">
+            <label for="div293IncomeAud" data-text="lblIncome">Div 293 Income (AUD)</label>
+            <input id="div293IncomeAud" name="div293IncomeAud" type="text" inputmode="decimal" autocomplete="off" value="240000.00">
+            <small class="hint" data-text="hintIncome">Taxable income + reportable fringe benefits + net investment losses excluding super (0–10,000,000 AUD, ungrouped).</small>
+          </div>
+          <div class="field">
+            <label for="concessionalSuperAud" data-text="lblSuper">Concessional Super (AUD)</label>
+            <input id="concessionalSuperAud" name="concessionalSuperAud" type="text" inputmode="decimal" autocomplete="off" value="30000.00">
+            <small class="hint" data-text="hintSuper">Total before-tax super: employer 12% SG + salary sacrifice + personal deductible (0–1,000,000 AUD, ungrouped).</small>
+          </div>
+          <div class="field field-wide">
+            <label for="tsbUnder500k" data-text="lblTsb">Prior 30 Jun TSB Status</label>
+            <select id="tsbUnder500k" name="tsbUnder500k">
+              <option value="yes" data-text="tsbYes" selected>Yes (TSB &lt; $500k)</option>
+              <option value="no" data-text="tsbNo">No (TSB ≥ $500k)</option>
+            </select>
+            <small class="hint" data-text="hintTsb">Total Super Balance (TSB) must be under A$500,000 on 30 June 2026 to apply 5-year carry-forward unused cap.</small>
+          </div>
+          <div class="field field-wide">
+            <label for="carryForwardAud" data-text="lblCarry">Carry-Forward Cap (AUD)</label>
+            <input id="carryForwardAud" name="carryForwardAud" type="text" inputmode="decimal" autocomplete="off" value="0.00">
+            <small class="hint" data-text="hintCarry">Unused concessional cap from prior 5 years (0–200,000 AUD, ungrouped). Applied only when TSB &lt; A$500,000.</small>
           </div>
         </div>
-        <div class="stepper">
-          <button id="salaryDown" type="button" aria-label="-5000">−5k</button>
-          <input id="salary" type="number" inputmode="numeric" min="0" max="2000000" step="1000" value="210000">
-          <button id="salaryUp" type="button" aria-label="+5000">+5k</button>
-        </div>
-        <input id="salaryRange" type="range" min="40000" max="400000" step="1000" value="210000" aria-label="Annual base salary slider">
-      </div>
 
-      <div class="num-grid">
-        <div class="field">
-          <div class="field-head">
-            <label for="extraContrib" class="label" data-text="extraLabel">Extra concessional</label>
-            <button id="fillCapBtn" type="button" class="pill-xs accent-pill" data-text="fillCap">Fill cap</button>
+        <div class="storage-bar">
+          <label class="toggle-label">
+            <input id="saveToggle" type="checkbox">
+            <span data-text="saveToggle">Save in this browser</span>
+          </label>
+          <div class="clear-controls">
+            <button id="clearSavedBtn" type="button" class="btn-sm" hidden data-text="clearSaved">Clear saved data</button>
+            <button id="confirmClearBtn" type="button" class="btn-sm btn-danger" hidden data-text="confirmClear">Confirm clear?</button>
+            <button id="cancelClearBtn" type="button" class="btn-sm" hidden data-text="cancelBtn">Cancel</button>
           </div>
-          <div class="stepper">
-            <button id="extraDown" type="button" aria-label="-1000">−1k</button>
-            <input id="extraContrib" type="number" inputmode="numeric" min="0" max="200000" step="500" value="4800">
-            <button id="extraUp" type="button" aria-label="+1000">+1k</button>
+        </div>
+      </section>
+
+      <section class="panel results-panel" aria-labelledby="resultsHeading">
+        <div class="section-head">
+          <h2 id="resultsHeading" data-text="resultsHeading">FY 2026–27 Super Tax &amp; Division 293 Estimate</h2>
+          <div class="action-row">
+            <button id="copyBtn" type="button" class="btn-sm" data-text="copyBtn">Copy</button>
+            <button id="csvBtn" type="button" class="btn-sm" data-text="csvBtn">Export CSV</button>
+            <button id="shareBtn" type="button" class="btn-sm" data-text="shareBtn">Share</button>
+            <button id="printBtn" type="button" class="btn-sm" data-text="printBtn">Print A4</button>
           </div>
-          <input id="extraRange" type="range" min="0" max="60000" step="500" value="4800" aria-label="Extra concessional slider">
         </div>
 
-        <div class="field">
-          <div class="field-head">
-            <label for="carryForward" class="label" data-text="carryLabel">Carry-forward unused cap</label>
-            <button id="tsbBtn" type="button" class="pill-xs toggle-pill" aria-pressed="true" data-text="tsbEligible">TSB &lt; $500k</button>
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi kpi-primary">
+            <span class="kpi-label" data-text="kpiTotal">Total Super Tax (Base + Div 293)</span>
+            <strong id="kpiTotalVal" class="kpi-value">A$7,500.00</strong>
           </div>
-          <div class="stepper">
-            <button id="carryDown" type="button" aria-label="-2000">−2k</button>
-            <input id="carryForward" type="number" inputmode="numeric" min="0" max="180000" step="500" value="0">
-            <button id="carryUp" type="button" aria-label="+2000">+2k</button>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiBase">Base Contributions Tax (15%)</span>
+            <strong id="kpiBaseVal" class="kpi-value">A$4,500.00</strong>
           </div>
-          <small id="tsbHint" class="muted num"></small>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiDiv293">Division 293 Tax (+15%)</span>
+            <strong id="kpiDiv293Val" class="kpi-value">A$3,000.00</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiCapRem">Concessional Cap Remaining</span>
+            <strong id="kpiCapRemVal" class="kpi-value">A$2,500.00</strong>
+          </div>
         </div>
-      </div>
-    </section>
 
-    <section class="card chart-card">
-      <div class="chart-head">
-        <h2 class="chart-title" data-text="chartTitle">FY 2025–26 Cap &amp; Div 293 Threshold Radar</h2>
-        <div class="legend" dir="ltr">
-          <span class="leg-item"><i class="swatch swatch-sg"></i><span data-text="legendSg">12% SG</span></span>
-          <span class="leg-item"><i class="swatch swatch-extra"></i><span data-text="legendExtra">Extra</span></span>
-          <span class="leg-item"><i class="swatch swatch-excess"></i><span data-text="legendExcess">Excess / Div 293</span></span>
+        <div class="breakdown-block">
+          <h3 data-text="breakdownHeading">Itemized ATO FY 2026–27 Breakdown</h3>
+          <dl class="kv-list">
+            <div><dt data-text="rowEffCap">Effective Concessional Cap</dt><dd id="rowEffCapVal">—</dd></div>
+            <div><dt data-text="rowCarryUsed">Usable Carry-Forward Applied</dt><dd id="rowCarryUsedVal">—</dd></div>
+            <div><dt data-text="rowWithinCap">Low-Tax Super Within Cap</dt><dd id="rowWithinCapVal">—</dd></div>
+            <div><dt data-text="rowExcessCap">Excess Concessional (ECC)</dt><dd id="rowExcessCapVal">—</dd></div>
+            <div><dt data-text="rowCapRemaining">Remaining Cap Headroom</dt><dd id="rowCapRemainingVal">—</dd></div>
+            <div><dt data-text="rowBaseTax">Base Contributions Tax (15%)</dt><dd id="rowBaseTaxVal">—</dd></div>
+            <div><dt data-text="rowDiv293Combined">Div 293 Combined Income</dt><dd id="rowDiv293CombinedVal">—</dd></div>
+            <div><dt data-text="rowDiv293Excess">Amount Over A$250,000 Threshold</dt><dd id="rowDiv293ExcessVal">—</dd></div>
+            <div><dt data-text="rowDiv293Taxable">Div 293 Taxable Super</dt><dd id="rowDiv293TaxableVal">—</dd></div>
+            <div><dt data-text="rowDiv293Tax">Division 293 Additional Tax (15%)</dt><dd id="rowDiv293TaxVal">—</dd></div>
+            <div><dt data-text="rowTotalTax">Total Super Contributions Tax</dt><dd id="rowTotalTaxVal">—</dd></div>
+            <div><dt data-text="rowNetCredited">Net Low-Tax Super Credited</dt><dd id="rowNetCreditedVal">—</dd></div>
+            <div><dt data-text="rowEffRate">Effective Tax Rate on Low-Tax Super</dt><dd id="rowEffRateVal">—</dd></div>
+          </dl>
         </div>
-      </div>
 
-      <div class="svg-wrap">
-        <svg id="radarSvg" viewBox="0 0 640 164" role="img" aria-label="Concessional cap and Division 293 threshold chart"></svg>
-      </div>
+        <p id="toastStatus" class="toast-status" role="status" aria-live="polite"></p>
+        <div id="manualCopyBox" class="manual-copy-box" hidden>
+          <div class="section-head">
+            <label for="manualCopyArea" data-text="manualCopyLabel">Clipboard blocked — select and copy the text below:</label>
+            <button id="closeManualCopyBtn" type="button" class="btn-sm" data-text="close">Close</button>
+          </div>
+          <textarea id="manualCopyArea" readonly rows="4"></textarea>
+        </div>
+      </section>
+    </div>
 
-      <div class="breakdown-grid">
-        <div class="bd-cell">
-          <span data-text="bdSg">Employer SG (12%)</span>
-          <strong id="bdSg" class="num" dir="ltr">$0</strong>
-        </div>
-        <div class="bd-cell">
-          <span data-text="bdDiv293Inc">Div 293 income</span>
-          <strong id="bdDiv293Inc" class="num" dir="ltr">$0</strong>
-        </div>
-        <div class="bd-cell">
-          <span data-text="bdSuperTax">Total super tax</span>
-          <strong id="bdSuperTax" class="num" dir="ltr">$0</strong>
-        </div>
-        <div class="bd-cell">
-          <span data-text="bdPersonalTax">Income tax + Medicare</span>
-          <strong id="bdPersonalTax" class="num" dir="ltr">$0</strong>
-        </div>
-      </div>
-
-      <div class="action-row">
-        <button id="copySummary" type="button" class="btn-secondary">
-          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-          <span data-text="copySummary">Copy summary</span>
-        </button>
-        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
-      </div>
-      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    <section class="panel sources-panel" aria-labelledby="sourcesHeading">
+      <h2 id="sourcesHeading" data-text="sourcesHeading">Legal Basis (FY 2026–27) &amp; Scope Limits</h2>
+      <p class="caveat" data-text="caveatText"></p>
+      <ul class="source-list">
+        <li><a href="https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap" target="_blank" rel="noopener noreferrer">Australian Taxation Office (ATO) — Concessional Contributions Cap (FY 2026–27 A$32,500)</a></li>
+        <li><a href="https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/division-293-tax-on-concessional-contributions-by-high-income-earners" target="_blank" rel="noopener noreferrer">Australian Taxation Office (ATO) — Division 293 Tax on Concessional Contributions (A$250,000 Threshold)</a></li>
+      </ul>
     </section>
   </main>
 
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help &amp; ATO Rules</h2>
-      <button id="close" aria-label="Close">×</button>
-    </form>
-
-    <div class="dialog-top-actions">
-      <button id="share" type="button" class="btn-share">
-        <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-        <span data-text="share">Share</span>
-      </button>
+  <dialog id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="dialog-head">
+      <h2 id="aboutTitle" data-text="about">About</h2>
+      <button id="closeAboutBtn" type="button" class="btn-sm" data-text="close">Close</button>
     </div>
-
-    <section class="help-section">
-      <h3 data-text="mscbHeading">Employer SG Cap (MSCB)</h3>
-      <div class="rule-list" role="group">
-        <button type="button" class="rule-btn" data-mscb="1" data-text="mscbOn">Cap SG at $250k MSCB ($30,000 max SG)</button>
-        <button type="button" class="rule-btn" data-mscb="0" data-text="mscbOff">Uncapped 12% SG on full salary</button>
-      </div>
-      <p data-text="mscbNote"></p>
-    </section>
-
-    <section class="help-section">
-      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
-      <p data-text="regionNotice"></p>
-    </section>
-
+    <p data-text="aboutBody"></p>
+    <p class="meta-line">Rule Set: <code>au-super-tax-fy2026-27</code> · <span id="activeVersion">v003</span> · <a href="./LICENSE" dir="ltr">MIT License</a> · <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">webApps</a></p>
     <!-- web:install -->
-    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
-    <p data-text="browserUpdates"></p>
-    <span id="updateStatus" role="status"></span>
-    <a id="offline" href="./offline.html" download="au-super-tax.html">
-      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
-    </a>
-    <p data-text="downloadHelp"></p>
-    <details id="versions">
-      <summary data-text="pastTitle">Version history</summary>
-      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
-      <p data-text="pastHint"></p>
-      <p id="versionNotice" role="status" hidden></p>
-      <ul id="pastVersions"></ul>
-      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
-    </details>
-    <h3>iPhone / iPad</h3>
-    <p data-text="installApple"></p>
-    <h3>Android</h3>
-    <p data-text="installAndroid"></p>
+    <div class="update-row">
+      <span data-text="browserUpdates">Automatic online updates</span>
+      <button id="update" type="button" class="btn-sm" hidden data-text="checkUpdate">Check for updates</button>
+      <span id="updateStatus" role="status" aria-live="polite"></span>
+    </div>
+    <div id="versions" hidden>
+      <p id="versionNotice"></p>
+      <div id="pastVersions"></div>
+      <button id="allVersions" type="button" class="btn-sm" hidden></button>
+    </div>
     <!-- /web:install -->
-
-    <footer>
-      <p data-text="author"></p>
-      <div class="footer-links">
-        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=au-super-tax&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
-        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-      </div>
-    </footer>
   </dialog>
-
-  <div id="toast" popover="manual" role="status" aria-live="polite">
-    <span id="toastText"></span>
-    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
-  </div>
 </body>
 </html>

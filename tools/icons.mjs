@@ -1,4 +1,4 @@
-// Custom minimalist twin-gauge icon for au-super-tax (#f5f3ec on #2f5746 sage).
+// AU Super & Div 293 Calc emblem icon generator (180, 192, 512 PNG)
 import { deflateSync, crc32 } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -7,39 +7,26 @@ function number(n) {
   b.writeUInt32BE(n);
   return b;
 }
-
 function chunk(type, data) {
   const input = Buffer.concat([Buffer.from(type), data]);
   return Buffer.concat([number(data.length), input, number(crc32(input))]);
 }
 
-function distToSegment(px, py, x1, y1, x2, y2) {
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const len2 = dx * dx + dy * dy;
-  if (len2 === 0) return Math.hypot(px - x1, py - y1);
-  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / len2));
-  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
-}
-
 mkdirSync('icons', { recursive: true });
 for (const n of [180, 192, 512]) {
   const data = Buffer.alloc((n * 3 + 1) * n);
-  const barStroke = n * 0.065;
-  const lineStroke = n * 0.024;
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
-      const u = x + 0.5;
-      const v = y + 0.5;
-      // Two horizontal cap/threshold bars + a vertical threshold marker
-      const dBar1 = distToSegment(u, v, n * 0.18, n * 0.36, n * 0.66, n * 0.36);
-      const dBar2 = distToSegment(u, v, n * 0.18, n * 0.64, n * 0.80, n * 0.64);
-      const dThr = distToSegment(u, v, n * 0.68, n * 0.20, n * 0.68, n * 0.80);
-      const dTip = distToSegment(u, v, n * 0.68, n * 0.64, n * 0.80, n * 0.64);
-      let color = 0x2f5746;
-      if (dTip < barStroke && u >= n * 0.68) color = 0xd9a441;
-      else if (dBar1 < barStroke || dBar2 < barStroke) color = 0xf5f3ec;
-      else if (dThr < lineStroke) color = 0xd9a441;
+      const nx = (x + 0.5) / n - 0.5;
+      const ny = (y + 0.5) / n - 0.5;
+      const r = Math.hypot(nx, ny);
+      const inRing = r <= 0.37 && r >= 0.30;
+      const bar1 = nx >= -0.20 && nx <= -0.10 && ny >= 0.02 && ny <= 0.20;
+      const bar2 = nx >= -0.05 && nx <= 0.05 && ny >= -0.16 && ny <= 0.20;
+      const bar3 = nx >= 0.10 && nx <= 0.20 && ny >= -0.07 && ny <= 0.20;
+      let color = 0x0f766e; // ATO Super Teal background
+      if (inRing) color = 0xccfbf1; // soft mint ring
+      else if (bar1 || bar2 || bar3) color = 0xffffff; // ascending super bars
       data.writeUIntBE(color, y * (n * 3 + 1) + 1 + x * 3, 3);
     }
   }

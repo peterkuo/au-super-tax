@@ -1,0 +1,64 @@
+{
+  "slug": "au-super-tax",
+  "region": "AU",
+  "modelFamily": "M12",
+  "defaultLang": "en",
+  "themeColor": "#0f766e",
+  "bgColor": "#f7f7f4",
+  "displayNameEn": "AU Super & Div 293 Calc",
+  "displayNameZh": "澳洲 Super 與 Div 293 試算",
+  "shortName": "AU Super & Div 293",
+  "descriptionEn": "Australia ATO FY 2026–27 Superannuation Concessional Cap (A$32,500), 5-year carry-forward unused cap (TSB < A$500k), 15% contributions tax, and Division 293 additional 15% tax (A$250,000 threshold) calculator.",
+  "langs": ["en", "zh-TW"],
+  "presets": {
+    "div293Partial": {
+      "div293IncomeAud": "240000.00",
+      "concessionalSuperAud": "30000.00",
+      "tsbUnder500k": "yes",
+      "carryForwardAud": "0.00"
+    },
+    "fullCap32500": {
+      "div293IncomeAud": "150000.00",
+      "concessionalSuperAud": "32500.00",
+      "tsbUnder500k": "yes",
+      "carryForwardAud": "0.00"
+    },
+    "div293Full": {
+      "div293IncomeAud": "280000.00",
+      "concessionalSuperAud": "30000.00",
+      "tsbUnder500k": "yes",
+      "carryForwardAud": "0.00"
+    },
+    "carryForward": {
+      "div293IncomeAud": "180000.00",
+      "concessionalSuperAud": "42500.00",
+      "tsbUnder500k": "yes",
+      "carryForwardAud": "10000.00"
+    }
+  },
+  "directoryNames": {
+    "en": "AU Super & Div 293 Calc",
+    "zh-TW": "澳洲 Super 與 Div 293 試算",
+    "zh-CN": "澳洲养老金与 Div 293 计算器",
+    "ja": "豪州スーパー・Div293試算",
+    "ko": "호주 슈퍼·Div 293 계산기",
+    "es": "Calc. Super y Div 293 (Australia)",
+    "pt": "Calc. Super e Div 293 (Austrália)",
+    "fr": "Calc. Super et Div 293 (Australie)",
+    "de": "AU Super & Div 293 Rechner",
+    "it": "Calc. Super e Div 293 (Australia)",
+    "ru": "Пенсия и Div 293 (Австралия)",
+    "tr": "Avustralya Super & Div 293",
+    "ar": "حاسبة سوبر وDiv 293 (أستراليا)",
+    "hi": "ऑस्ट्रेलिया सुपर व Div 293 कैलकुलेटर",
+    "bn": "অস্ট্রেলিয়া সুপার ও Div 293 হিসাব",
+    "id": "Kalkulator Super & Div 293 (AU)",
+    "vi": "Tính Super & Div 293 (Úc)",
+    "th": "คำนวณ Super & Div 293 (ออสเตรเลีย)"
+  },
+  "lawScopeZh": "澳洲稅務局（ATO）FY 2026–27（2026-07-01 至 2027-06-30）退休金稅前提撥上限（A$32,500）、5 年未使用額度遞延（TSB < A$500,000）、15% 提撥稅與 Division 293 額外 15% 高所得附加稅（A$250,000 門檻）之桌機雙欄、手機觸控與 A4 列印",
+  "taskSummaryZh": "澳洲 ATO FY 2026–27 退休金稅前上限 A$32,500、15% 提撥稅與 Division 293 額外 15% 稅即時試算、情境預設、CSV 匯出與 A4 列印",
+  "phoneMinimumZh": "觸控目標 ≥ 44px，首屏即見 3 項核心 KPI 指標（退休金總稅額、15% 基本稅、Div 293 附加稅）與完整明細",
+  "phoneReasonZh": "行動裝置快速查詢 FY 2026–27 ATO A$32,500 上限剩餘額度與 Division 293 門檻試算",
+  "desktopReasonZh": "桌面瀏覽器核對 FY 2026–27 ATO 退休金提撥上限與 Division 293 明細及 A4 列印存檔"
+}
